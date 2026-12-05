@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { findPlayerByName, normPlayerName } from '@/lib/playerLookup';
 import { ArrowLeftRight, Plus, Trophy, UserPlus } from 'lucide-react';
@@ -24,6 +24,61 @@ export default function AuctionResults({ teams, players, settings, tournament })
   const [replacing, setReplacing] = useState(null);
   // Team taking on a backup player — no squad slot, no purse.
   const [addingExtra, setAddingExtra] = useState(null);
+
+  const mode = tournament?.ground_mode || 'turf';
+
+  // Everyone saved in the Players section — so a player registered there after
+  // the auction can still be brought into a squad.
+  const { data: directory = [] } = useQuery({
+    queryKey: ['free-players', mode],
+    queryFn: () => base44.entities.Player.list('-created_date', 500),
+    enabled: !!replacing
+  });
+
+  // Replacement pool: auction players still free or unsold, plus anyone from the
+  // Players section who is in no squad.
+  const candidates = useMemo(() => {
+    if (!replacing) return [];
+    const squadNames = new Set(
+      players.filter((p) => p.sold_to_team_id).map((p) => normPlayerName(p.name))
+    );
+
+    const pool = players
+      .filter((p) => !p.sold_to_team_id && p.id !== replacing.player.id)
+      .map((p) => ({
+        key: `a-${p.id}`,
+        name: p.name,
+        photo_url: p.photo_url,
+        role: p.primary_role,
+        playerId: p.player_id,
+        auctionPlayerId: p.id,
+        note: p.status === 'unsold' ? 'Unsold' : 'Free'
+      }));
+
+    const seen = new Set(pool.map((c) => normPlayerName(c.name)));
+
+    directory
+      .filter((p) => (p.ground_mode || 'turf') === mode)
+      .filter((p) => !p.team_id)
+      .filter((p) => !p.tournament_id || p.tournament_id === tournament?.id)
+      .filter((p) => !squadNames.has(normPlayerName(p.name)))
+      .forEach((p) => {
+        const key = normPlayerName(p.name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        pool.push({
+          key: `p-${p.id}`,
+          name: p.name,
+          photo_url: p.photo_url,
+          role: p.role,
+          playerId: p.id,
+          auctionPlayerId: '',
+          note: 'Players list'
+        });
+      });
+
+    return pool;
+  }, [players, directory, replacing, mode, tournament?.id]);
 
   const rows = teams.map((team) => ({
     team,
@@ -50,6 +105,7 @@ export default function AuctionResults({ teams, players, settings, tournament })
     });
     setReplacing(null);
     queryClient.invalidateQueries({ queryKey: ['auction', tournament?.id] });
+    queryClient.invalidateQueries({ queryKey: ['free-players', mode] });
     queryClient.invalidateQueries({ queryKey: ['players'] });
     queryClient.invalidateQueries({ queryKey: ['team-players'] });
   };
@@ -283,21 +339,7 @@ export default function AuctionResults({ teams, players, settings, tournament })
         onOpenChange={(v) => !v && setReplacing(null)}
         teamName={replacing?.team?.name}
         outgoing={replacing?.player}
-        candidates={
-          replacing
-            ? players
-                .filter((p) => !p.sold_to_team_id && p.id !== replacing.player.id)
-                .map((p) => ({
-                  key: p.id,
-                  name: p.name,
-                  photo_url: p.photo_url,
-                  role: p.primary_role,
-                  playerId: p.player_id,
-                  auctionPlayerId: p.id,
-                  note: p.status === 'unsold' ? 'Unsold' : 'Free'
-                }))
-            : []
-        }
+        candidates={candidates}
         onConfirm={replacePlayer}
       />
 

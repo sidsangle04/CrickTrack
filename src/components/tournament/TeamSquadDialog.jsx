@@ -13,6 +13,7 @@ import { PlayerAvatar, TeamBadge, ROLE_LABELS } from '@/components/auction/Share
 import PlayerPicker from '@/components/players/PlayerPicker';
 import ReplacePlayerDialog from '@/components/squad/ReplacePlayerDialog';
 import swapSquadPlayer from '@/lib/squadSwap';
+import { normPlayerName } from '@/lib/playerLookup';
 
 // The players in one tournament team — and the place to pull more in from the
 // Players section.
@@ -41,23 +42,54 @@ export default function TeamSquadDialog({ team, tournament, open, onOpenChange }
     enabled: !!open
   });
 
-  const candidates = useMemo(
-    () =>
-      freePlayers
-        .filter((p) => (p.ground_mode || 'turf') === mode)
-        .filter((p) => !p.team_id)
-        .filter((p) => !p.tournament_id || p.tournament_id === tournament?.id)
-        .map((p) => ({
-          key: p.id,
+  // Auction players nobody bought — they can still be swapped in after the sale.
+  const { data: auctionPlayers = [] } = useQuery({
+    queryKey: ['auction-squad-pool', tournament?.id],
+    queryFn: () => base44.entities.AuctionPlayer.filter({ tournament_id: tournament.id }),
+    enabled: !!open && !!tournament?.id
+  });
+
+  // Replacement pool: this auction's unsold players, plus everyone in the
+  // Players section who is in no squad.
+  const candidates = useMemo(() => {
+    const squadNames = new Set(players.map((p) => normPlayerName(p.name)));
+    const pool = auctionPlayers
+      .filter((p) => p.name && !p.sold_to_team_id && !p.is_extra && p.status !== 'sold')
+      .filter((p) => !squadNames.has(normPlayerName(p.name)))
+      .map((p) => ({
+        key: `a-${p.id}`,
+        name: p.name,
+        photo_url: p.photo_url,
+        role: p.primary_role,
+        playerId: p.player_id || '',
+        auctionPlayerId: p.id,
+        note: 'Unsold'
+      }));
+
+    const seen = new Set(pool.map((c) => normPlayerName(c.name)));
+
+    freePlayers
+      .filter((p) => (p.ground_mode || 'turf') === mode)
+      .filter((p) => !p.team_id)
+      .filter((p) => !p.tournament_id || p.tournament_id === tournament?.id)
+      .filter((p) => !squadNames.has(normPlayerName(p.name)))
+      .forEach((p) => {
+        const key = normPlayerName(p.name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        pool.push({
+          key: `p-${p.id}`,
           name: p.name,
           photo_url: p.photo_url,
           role: p.role,
           playerId: p.id,
           auctionPlayerId: '',
-          note: 'Free'
-        })),
-    [freePlayers, mode, tournament?.id]
-  );
+          note: 'Players list'
+        });
+      });
+
+    return pool;
+  }, [freePlayers, auctionPlayers, players, mode, tournament?.id]);
 
   const replacePlayer = async (choice) => {
     await swapSquadPlayer({
@@ -70,6 +102,7 @@ export default function TeamSquadDialog({ team, tournament, open, onOpenChange }
     setReplacing(null);
     queryClient.invalidateQueries({ queryKey: ['team-players', team.id] });
     queryClient.invalidateQueries({ queryKey: ['free-players', mode] });
+    queryClient.invalidateQueries({ queryKey: ['auction-squad-pool', tournament?.id] });
     queryClient.invalidateQueries({ queryKey: ['players'] });
     queryClient.invalidateQueries({ queryKey: ['auction', tournament?.id] });
   };
