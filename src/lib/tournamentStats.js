@@ -7,6 +7,8 @@
 
 // Dismissals a bowler is credited with. Run-outs, retired, obstructing etc.
 // are never bowler wickets.
+import { computeStandings } from '@/lib/bracket';
+
 const BOWLER_WICKETS = new Set(['bowled', 'caught', 'lbw', 'stumped', 'hit_wicket']);
 
 export const hasBatted = (b) =>
@@ -73,21 +75,9 @@ export function buildTournamentStats({
 
   const matchById = Object.fromEntries(linked.map((m) => [m.id, m]));
 
-  // Which stage a scored match belongs to. The league points table must only
-  // ever count league fixtures — a semifinal, eliminator, qualifier or final
-  // adds to the statistics but never to the table.
-  const fixtureById = new Map((tournamentMatches || []).map((tm) => [tm.id, tm]));
-  const fixtureByMatch = new Map(
-    (tournamentMatches || []).filter((tm) => tm.match_id).map((tm) => [tm.match_id, tm])
-  );
-  const stageOfMatch = (m) => {
-    const fixture = fixtureById.get(m.tournament_match_id) || fixtureByMatch.get(m.id);
-    return fixture ? fixture.stage || 'knockout' : '';
-  };
+  // A tournament with league fixtures has a points table; a pure knockout has
+  // none. Either way every completed match feeds the statistics below.
   const hasLeagueStage = (tournamentMatches || []).some((tm) => tm.stage === 'league');
-  const leagueFinalMatches = hasLeagueStage
-    ? finalMatches.filter((m) => stageOfMatch(m) === 'league')
-    : [];
 
   const opponentOf = (match, teamId) => {
     const otherId = match.team1_id === teamId ? match.team2_id : match.team1_id;
@@ -326,14 +316,34 @@ export function buildTournamentStats({
 
   const teamRows = teamIds.map((id) => buildTeamRow(id, finalMatches));
 
-  // The points table is a league table: knockout games never change it.
-  const pointsRows = hasLeagueStage
-    ? teamIds.map((id) => buildTeamRow(id, leagueFinalMatches))
+  // The points table is the league table, worked out exactly as the tournament
+  // window works it out: a fixture counts once its winner is known, whether that
+  // came from the scored match or from the result being recorded by hand.
+  // Knockout games never change it.
+  const inningsByMatch = {};
+  innings.forEach((i) => {
+    if (!i.match_id) return;
+    (inningsByMatch[i.match_id] = inningsByMatch[i.match_id] || []).push(i);
+  });
+  const pointsTable = hasLeagueStage
+    ? computeStandings(
+        (tournamentMatches || []).filter((tm) => tm.stage === 'league'),
+        matchById,
+        inningsByMatch
+      ).map((s) => ({
+        team_id: s.id,
+        name: teamsById[s.id]?.name || 'Team',
+        short_name: teamsById[s.id]?.short_name || '',
+        logo_url: teamsById[s.id]?.logo_url || '',
+        color: teamsById[s.id]?.primary_color || '#374151',
+        played: s.p,
+        won: s.w,
+        lost: s.l,
+        no_result: s.nr,
+        points: s.pts,
+        nrr: s.nrr,
+      }))
     : [];
-
-  const pointsTable = [...pointsRows].sort(
-    (a, b) => b.points - a.points || b.won - a.won || (b.nrr || 0) - (a.nrr || 0)
-  );
 
   // ---------- overview ----------
   const highestTeamInnings = finalInnings.reduce((best, i) => {

@@ -21,7 +21,8 @@ import {
 import { Button } from '@/components/ui/button';
 import CreateTournamentModal from '@/components/tournament/CreateTournamentModal';
 import BracketView from '@/components/tournament/BracketView';
-import { deriveBracket, computeStandings, leagueComplete, seedKnockoutRound1, seedPlayoffs, seedQualifierPlayoffs, deriveQualifierBracket, generateTournamentFixtures } from '@/lib/bracket';
+import { generateTournamentFixtures } from '@/lib/bracket';
+import { deriveTournamentView } from '@/lib/tournamentView';
 import { computeQualification } from '@/lib/qualification';
 import LeagueView from '@/components/tournament/LeagueView';
 import RoadToFinal from '@/components/tournament/RoadToFinal';
@@ -136,70 +137,14 @@ export default function Tournaments() {
 
   const derived = useMemo(() => {
     if (!tmMatches.length) return null;
-    if (selected?.format === 'league_playoffs') {
-      const leagueMatches = tmMatches.filter((m) => m.stage === 'league');
-      const knockoutMatches = tmMatches.filter((m) => m.stage !== 'league');
-      const standings = computeStandings(leagueMatches, matchesMap, inningsByMatch);
-      const done = leagueComplete(leagueMatches, matchesMap);
-      const roundTeams = done
-        ? seedPlayoffs(standings, knockoutMatches, matchesMap).roundTeams
-        : null;
-      const knockout = knockoutMatches.length
-        ? deriveBracket(knockoutMatches, matchesMap, { roundTeams })
-        : null;
-      const qualification = computeQualification({
-        standings,
-        leagueMatches,
-        matchesMap,
-        teamsMap,
-        qualifyPlaces: 3
-      });
-      return { format: 'league_playoffs', leagueMatches, standings, leagueComplete: done, knockout, qualification };
-    }
-    if (selected?.format === 'league_qualifiers') {
-      const leagueMatches = tmMatches.filter((m) => m.stage === 'league');
-      const knockoutMatches = tmMatches.filter((m) => m.stage !== 'league');
-      const standings = computeStandings(leagueMatches, matchesMap, inningsByMatch);
-      const done = leagueComplete(leagueMatches, matchesMap);
-      const seeds = done ? seedQualifierPlayoffs(standings) : null;
-      const knockout = knockoutMatches.length
-        ? deriveQualifierBracket(knockoutMatches, matchesMap, seeds)
-        : null;
-      const qualification = computeQualification({
-        standings,
-        leagueMatches,
-        matchesMap,
-        teamsMap,
-        qualifyPlaces: 4
-      });
-      return { format: 'league_qualifiers', leagueMatches, standings, leagueComplete: done, knockout, qualification };
-    }
-    if (selected?.format === 'league_knockout') {
-      const leagueMatches = tmMatches.filter((m) => m.stage === 'league');
-      const knockoutMatches = tmMatches.filter((m) => m.stage !== 'league');
-      const standings = computeStandings(leagueMatches, matchesMap, inningsByMatch);
-      const done = leagueComplete(leagueMatches, matchesMap);
-      const round1Teams = done
-        ? seedKnockoutRound1(
-            standings,
-            selected.knockout_teams || 4,
-            selected.knockout_pairing || 'standard'
-          )
-        : null;
-      const knockout = knockoutMatches.length
-        ? deriveBracket(knockoutMatches, matchesMap, { round1Teams })
-        : null;
-      const qualification = computeQualification({
-        standings,
-        leagueMatches,
-        matchesMap,
-        teamsMap,
-        qualifyPlaces: selected.knockout_teams || 4
-      });
-      return { format: 'league_knockout', leagueMatches, standings, leagueComplete: done, knockout, qualification };
-    }
-    return { format: 'knockout', knockout: deriveBracket(tmMatches, matchesMap) };
-  }, [tmMatches, matchesMap, selected, inningsByMatch]);
+    return deriveTournamentView({
+      tournament: selected,
+      tournamentMatches: tmMatches,
+      matchesMap,
+      inningsByMatch,
+      teamsMap
+    });
+  }, [tmMatches, matchesMap, selected, inningsByMatch, teamsMap]);
 
   // Persist champion + completed status once the final is decided.
   const championRef = useRef('');

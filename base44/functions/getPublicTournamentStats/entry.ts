@@ -101,6 +101,8 @@ export default async function (req) {
         format: tournament.format,
         status: tournament.status,
         num_teams: tournament.num_teams,
+        knockout_teams: tournament.knockout_teams || 4,
+        knockout_pairing: tournament.knockout_pairing || 'standard',
         team_ids: tournament.team_ids || [],
         champion_team_id: tournament.champion_team_id || '',
         ground_mode: tournament.ground_mode,

@@ -139,14 +139,13 @@ export function buildTournamentReport(stats, tournament) {
 ${pointsTable.length
   ? `<h2>Points table (league)</h2>
 ${table(
-['#', 'Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR'],
+['#', 'Team', 'P', 'W', 'L', 'NR', 'Pts', 'NRR'],
 pointsTable.map((t, i) => [
   i + 1,
   t.name,
   t.played,
   t.won,
   t.lost,
-  t.tied,
   t.no_result,
   t.points,
   t.nrr === null ? '—' : t.nrr.toFixed(3),

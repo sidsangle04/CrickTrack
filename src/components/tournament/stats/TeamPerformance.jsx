@@ -36,7 +36,6 @@ export default function TeamPerformance({ pointsTable = [], teams = [], onSelect
                 <th className="text-center px-2 py-2 font-medium">P</th>
                 <th className="text-center px-2 py-2 font-medium">W</th>
                 <th className="text-center px-2 py-2 font-medium">L</th>
-                <th className="text-center px-2 py-2 font-medium">T</th>
                 <th className="text-center px-2 py-2 font-medium">NR</th>
                 <th className="text-center px-2 py-2 font-medium">NRR</th>
                 <th className="text-center px-3 py-2 font-medium text-white">Pts</th>
@@ -45,7 +44,7 @@ export default function TeamPerformance({ pointsTable = [], teams = [], onSelect
             <tbody>
               {pointsTable.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center text-slate-500 py-6">No teams yet</td>
+                  <td colSpan={8} className="text-center text-slate-500 py-6">No teams yet</td>
                 </tr>
               ) : (
                 pointsTable.map((t, i) => (
@@ -64,7 +63,6 @@ export default function TeamPerformance({ pointsTable = [], teams = [], onSelect
                     <td className="text-center px-2 py-2.5 text-slate-300">{t.played}</td>
                     <td className="text-center px-2 py-2.5 text-emerald-400">{t.won}</td>
                     <td className="text-center px-2 py-2.5 text-slate-300">{t.lost}</td>
-                    <td className="text-center px-2 py-2.5 text-slate-300">{t.tied}</td>
                     <td className="text-center px-2 py-2.5 text-slate-300">{t.no_result}</td>
                     <td className="text-center px-2 py-2.5 text-slate-300 font-mono">{nrr(t.nrr)}</td>
                     <td className="text-center px-3 py-2.5 text-white font-bold">{t.points}</td>

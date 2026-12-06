@@ -5,6 +5,9 @@ import { Loader2, Trophy, Lock } from 'lucide-react';
 import { buildTournamentStats } from '@/lib/tournamentStats';
 import StatTile from '@/components/tournament/stats/StatTile';
 import PublicFixtures from '@/components/share/PublicFixtures';
+import PublicStandings from '@/components/share/PublicStandings';
+import RoadToFinal from '@/components/tournament/RoadToFinal';
+import { deriveTournamentView } from '@/lib/tournamentView';
 import PagePdfButton from '@/components/PagePdfButton';
 import { Flag, TrendingUp, Target, Timer, Flame, Zap, Award, Crosshair } from 'lucide-react';
 
@@ -141,7 +144,23 @@ export default function SharedTournament() {
     players: data.players || [],
   });
 
-  const { overview, pointsTable, batting, bowling, fielding, records } = stats;
+  const { overview, batting, bowling, fielding, records } = stats;
+
+  // The same standings and bracket derivation the tournament window uses, so a
+  // spectator sees exactly the same table and road to the final.
+  const teamsMap = Object.fromEntries((data.teams || []).map((t) => [t.id, t]));
+  const matchesMap = Object.fromEntries((data.matches || []).map((m) => [m.id, m]));
+  const inningsByMatch = (data.innings || []).reduce((a, i) => {
+    (a[i.match_id] = a[i.match_id] || []).push(i);
+    return a;
+  }, {});
+  const derived = deriveTournamentView({
+    tournament: data.tournament,
+    tournamentMatches: data.tournamentMatches || [],
+    matchesMap,
+    inningsByMatch,
+    teamsMap,
+  });
 
   return (
     <Shell>
@@ -186,20 +205,19 @@ export default function SharedTournament() {
           innings={data.innings || []}
           teams={data.teams || []}
         />
-        {pointsTable.length > 0 && (
-          <Table
-            title="Points table (league)"
-            head={['Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR']}
-            rows={pointsTable.map((t) => [
-              t.name,
-              t.played,
-              t.won,
-              t.lost,
-              t.tied,
-              t.no_result,
-              t.points,
-              t.nrr === null ? '—' : t.nrr.toFixed(3),
-            ])}
+        {derived.standings?.length > 0 && (
+          <PublicStandings
+            standings={derived.standings}
+            teamsMap={teamsMap}
+            qualifyPlaces={derived.format === 'league_playoffs' ? 3 : derived.format === 'league_knockout' ? data.tournament.knockout_teams || 4 : 4}
+          />
+        )}
+        {derived.format === 'league_qualifiers' && derived.knockout && (
+          <RoadToFinal
+            teamsMap={teamsMap}
+            matchesMap={matchesMap}
+            seeds={derived.standings.slice(0, 4).map((s) => s.id)}
+            matches={[1, 2, 3, 4].map((r) => derived.knockout.state[r]?.[0] || {})}
           />
         )}
         <Table
