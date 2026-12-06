@@ -9,7 +9,8 @@ export default function PlayingXIStep({
   team2Players,
   team1XI,
   team2XI,
-  squadLimit,
+  team1Limit,
+  team2Limit,
   auctionTournamentName,
   onToggle,
   onChange,
@@ -33,7 +34,7 @@ export default function PlayingXIStep({
           name={team1Name}
           players={team1Players}
           selected={team1XI}
-          limit={squadLimit}
+          limit={team1Limit}
           onToggle={(id) => onToggle(1, id)}
           onChange={(ids) => onChange(1, ids)}
         />
@@ -41,7 +42,7 @@ export default function PlayingXIStep({
           name={team2Name}
           players={team2Players}
           selected={team2XI}
-          limit={squadLimit}
+          limit={team2Limit}
           onToggle={(id) => onToggle(2, id)}
           onChange={(ids) => onChange(2, ids)}
         />

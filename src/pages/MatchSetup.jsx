@@ -210,6 +210,11 @@ export default function MatchSetup() {
   const team1Players = squadOf(formData.team1_id);
   const team2Players = squadOf(formData.team2_id);
 
+  // Every player in the squad can be picked: a squad that grew past the auction
+  // size (backup players added later) still plays, so the cap follows the squad.
+  const squadCap = (teamId) =>
+    usesAuctionSquad ? Math.max(auctionSquadSize || 0, squadOf(teamId).length) : squadLimit;
+
   // Pre-match win chances from player ratings, head-to-head and recent form.
   const { prediction: preMatchPrediction, isLoading: predictionLoading } = usePreMatchPrediction({
     team1Id: formData.team1_id,
@@ -293,7 +298,7 @@ export default function MatchSetup() {
     const current = formData[key];
     if (current.includes(playerId)) {
       setFormData({ ...formData, [key]: current.filter((id) => id !== playerId) });
-    } else if (current.length < squadLimit || formData.unlimited_batters) {
+    } else if (current.length < squadCap(teamNum === 1 ? formData.team1_id : formData.team2_id) || formData.unlimited_batters) {
       setFormData({ ...formData, [key]: [...current, playerId] });
     }
   };
@@ -462,7 +467,8 @@ export default function MatchSetup() {
           team2Players={team2Players}
           team1XI={formData.team1_playing_xi}
           team2XI={formData.team2_playing_xi}
-          squadLimit={squadLimit}
+          team1Limit={squadCap(formData.team1_id)}
+          team2Limit={squadCap(formData.team2_id)}
           auctionTournamentName={auctionTournamentName}
           onToggle={togglePlayer}
           onChange={setTeamXI}
