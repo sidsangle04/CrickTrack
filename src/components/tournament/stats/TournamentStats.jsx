@@ -190,6 +190,7 @@ export default function TournamentStats({ tournament, tournamentMatches = [], ma
         <TeamPerformance
           pointsTable={stats.pointsTable}
           teams={stats.teams}
+          hasLeagueStage={stats.hasLeagueStage}
           onSelectTeam={setTeamId}
         />
       )}

@@ -186,20 +186,22 @@ export default function SharedTournament() {
           innings={data.innings || []}
           teams={data.teams || []}
         />
-        <Table
-          title="Points table"
-          head={['Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR']}
-          rows={pointsTable.map((t) => [
-            t.name,
-            t.played,
-            t.won,
-            t.lost,
-            t.tied,
-            t.no_result,
-            t.points,
-            t.nrr === null ? '—' : t.nrr.toFixed(3),
-          ])}
-        />
+        {pointsTable.length > 0 && (
+          <Table
+            title="Points table (league)"
+            head={['Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR']}
+            rows={pointsTable.map((t) => [
+              t.name,
+              t.played,
+              t.won,
+              t.lost,
+              t.tied,
+              t.no_result,
+              t.points,
+              t.nrr === null ? '—' : t.nrr.toFixed(3),
+            ])}
+          />
+        )}
         <Table
           title="Leading run scorers"
           head={['Player', 'Team', 'Inn', 'Runs', 'HS', 'Avg', 'SR']}

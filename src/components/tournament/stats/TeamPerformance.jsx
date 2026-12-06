@@ -19,9 +19,10 @@ function TeamBadge({ team }) {
   );
 }
 
-export default function TeamPerformance({ pointsTable = [], teams = [], onSelectTeam }) {
+export default function TeamPerformance({ pointsTable = [], teams = [], onSelectTeam, hasLeagueStage = true }) {
   return (
     <div className="space-y-5">
+      {hasLeagueStage && (
       <div className="rounded-2xl border border-slate-700/50 bg-slate-800/50 overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-700/50">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-white">Points table</h3>
@@ -74,10 +75,11 @@ export default function TeamPerformance({ pointsTable = [], teams = [], onSelect
           </table>
         </div>
         <div className="px-4 py-2 text-[10px] text-slate-500 border-t border-slate-700/50">
-          Win = 2 pts · Tie / no result = 1 pt · NRR uses legal overs, with a side bowled out charged
-          its full quota
+          League matches only · Win = 2 pts · Tie / no result = 1 pt · NRR uses legal overs, with a
+          side bowled out charged its full quota
         </div>
       </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {teams.map((t) => (

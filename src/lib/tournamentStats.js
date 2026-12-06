@@ -73,6 +73,22 @@ export function buildTournamentStats({
 
   const matchById = Object.fromEntries(linked.map((m) => [m.id, m]));
 
+  // Which stage a scored match belongs to. The league points table must only
+  // ever count league fixtures — a semifinal, eliminator, qualifier or final
+  // adds to the statistics but never to the table.
+  const fixtureById = new Map((tournamentMatches || []).map((tm) => [tm.id, tm]));
+  const fixtureByMatch = new Map(
+    (tournamentMatches || []).filter((tm) => tm.match_id).map((tm) => [tm.match_id, tm])
+  );
+  const stageOfMatch = (m) => {
+    const fixture = fixtureById.get(m.tournament_match_id) || fixtureByMatch.get(m.id);
+    return fixture ? fixture.stage || 'knockout' : '';
+  };
+  const hasLeagueStage = (tournamentMatches || []).some((tm) => tm.stage === 'league');
+  const leagueFinalMatches = hasLeagueStage
+    ? finalMatches.filter((m) => stageOfMatch(m) === 'league')
+    : [];
+
   const opponentOf = (match, teamId) => {
     const otherId = match.team1_id === teamId ? match.team2_id : match.team1_id;
     return teamsById[otherId]?.short_name || teamsById[otherId]?.name || 'Opponent';
@@ -237,13 +253,18 @@ export function buildTournamentStats({
     ),
   ];
 
-  const teamRows = teamIds.map((id) => {
-    const teamMatches = finalMatches.filter(
+  // A team's record over one set of matches: every completed match for the
+  // team cards and charts, the league fixtures alone for the points table.
+  const buildTeamRow = (id, scopeMatches) => {
+    const teamMatches = scopeMatches.filter(
       (m) => m.team1_id === id || m.team2_id === id
     );
-    const ownInnings = finalInnings.filter((i) => i.batting_team_id === id);
+    const teamMatchIds = new Set(teamMatches.map((m) => m.id));
+    const ownInnings = finalInnings.filter(
+      (i) => teamMatchIds.has(i.match_id) && i.batting_team_id === id
+    );
     const oppInnings = finalInnings.filter(
-      (i) => i.bowling_team_id === id || (i.match_id && teamMatches.some((m) => m.id === i.match_id && i.batting_team_id !== id))
+      (i) => teamMatchIds.has(i.match_id) && (i.bowling_team_id === id || i.batting_team_id !== id)
     );
     const scores = ownInnings.map((i) => i.total_runs || 0);
     const won = teamMatches.filter((m) => m.winner_id === id).length;
@@ -301,9 +322,16 @@ export function buildTournamentStats({
       nrr,
       matchIds: teamMatches.map((m) => m.id),
     };
-  });
+  };
 
-  const pointsTable = [...teamRows].sort(
+  const teamRows = teamIds.map((id) => buildTeamRow(id, finalMatches));
+
+  // The points table is a league table: knockout games never change it.
+  const pointsRows = hasLeagueStage
+    ? teamIds.map((id) => buildTeamRow(id, leagueFinalMatches))
+    : [];
+
+  const pointsTable = [...pointsRows].sort(
     (a, b) => b.points - a.points || b.won - a.won || (b.nrr || 0) - (a.nrr || 0)
   );
 
@@ -538,7 +566,7 @@ export function buildTournamentStats({
       .sort((a, b) => b.wickets - a.wickets || b.best_sort - a.best_sort)
       .slice(0, 5)
       .map((p) => ({ name: p.name, wickets: p.wickets })),
-    wins: pointsTable.filter((t) => t.played > 0).map((t) => ({ name: t.short_name || t.name, wins: t.won, losses: t.lost, color: t.color })),
+    wins: teamRows.filter((t) => t.played > 0).map((t) => ({ name: t.short_name || t.name, wins: t.won, losses: t.lost, color: t.color })),
     boundaries: teamRows.map((t) => ({ name: t.short_name || t.name, fours: t.fours, sixes: t.sixes })),
     runs_per_match: [...finalMatches]
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
@@ -565,6 +593,7 @@ export function buildTournamentStats({
     fielding,
     teams: teamRows,
     pointsTable,
+    hasLeagueStage,
     overview,
     records,
     charts,

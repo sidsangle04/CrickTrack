@@ -136,21 +136,23 @@ export function buildTournamentReport(stats, tournament) {
   ${tiles.map(([l, v]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}
 </div>
 
-<h2>Points table</h2>
+${pointsTable.length
+  ? `<h2>Points table (league)</h2>
 ${table(
-  ['#', 'Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR'],
-  pointsTable.map((t, i) => [
-    i + 1,
-    t.name,
-    t.played,
-    t.won,
-    t.lost,
-    t.tied,
-    t.no_result,
-    t.points,
-    t.nrr === null ? '—' : t.nrr.toFixed(3),
-  ])
-)}
+['#', 'Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR'],
+pointsTable.map((t, i) => [
+  i + 1,
+  t.name,
+  t.played,
+  t.won,
+  t.lost,
+  t.tied,
+  t.no_result,
+  t.points,
+  t.nrr === null ? '—' : t.nrr.toFixed(3),
+])
+)}`
+  : ''}
 
 <h2>Batting</h2>
 ${table(
