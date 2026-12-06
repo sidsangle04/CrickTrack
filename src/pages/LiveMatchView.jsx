@@ -72,7 +72,7 @@ export default function LiveMatchView() {
   const urlParams = new URLSearchParams(window.location.search);
   const matchId = urlParams.get('matchId');
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, dataUpdatedAt } = useQuery({
     queryKey: ['live-match', matchId],
     queryFn: async () => {
       const res = await base44.functions.invoke('getPublicScorecard', {
@@ -83,8 +83,21 @@ export default function LiveMatchView() {
     },
     enabled: !!matchId,
     retry: false,
+    staleTime: 0,
+    // Read-only spectator page: pull the latest score every 10 seconds, even
+    // while the tab sits in the background.
     refetchInterval: 10000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
   });
+
+  const updatedAt = dataUpdatedAt
+    ? new Date(dataUpdatedAt).toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : '';
 
   if (!matchId) {
     return <Notice title="No match selected" message="This live link is missing its match reference." />;
@@ -192,7 +205,9 @@ export default function LiveMatchView() {
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-slate-500">Refreshes automatically while the match is scored</span>
+          <span className="text-[11px] text-slate-500">
+            View only · refreshes every 10 seconds{updatedAt ? ` · updated ${updatedAt}` : ''}
+          </span>
           <ShareLiveViewButton
             matchId={matchId}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 transition-colors"

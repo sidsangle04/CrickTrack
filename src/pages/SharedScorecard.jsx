@@ -36,12 +36,13 @@ const Shell = ({ children }) => (
   </div>
 );
 
-const Notice = ({ title, message }) => (
+const Notice = ({ title, message, action }) => (
   <Shell>
     <div className="rounded-2xl border border-slate-700/50 bg-slate-800/50 p-8 text-center">
       <Lock className="w-8 h-8 text-slate-500 mx-auto mb-3" />
       <h1 className="text-lg font-bold text-white mb-2">{title}</h1>
       <p className="text-sm text-slate-400">{message}</p>
+      {action}
     </div>
   </Shell>
 );
@@ -83,6 +84,16 @@ export default function SharedScorecard() {
           status === 403
             ? 'A shared scorecard link goes live once the match has been marked complete.'
             : 'The link may be incomplete, or the match is no longer available.'
+        }
+        action={
+          status === 403 ? (
+            <a
+              href={`/LiveMatch?matchId=${matchId}`}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-900 hover:bg-emerald-400"
+            >
+              Watch the live score
+            </a>
+          ) : null
         }
       />
     );

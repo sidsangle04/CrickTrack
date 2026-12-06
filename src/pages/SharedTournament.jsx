@@ -101,7 +101,9 @@ export default function SharedTournament() {
     enabled: !!tournamentId,
     retry: false,
     // Keeps the page live for spectators while matches are being scored.
-    refetchInterval: 20000,
+    staleTime: 0,
+    refetchInterval: 10000,
+    refetchIntervalInBackground: true,
   });
 
   if (!tournamentId) {
