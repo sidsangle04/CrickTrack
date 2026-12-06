@@ -26,6 +26,7 @@ import { computeQualification } from '@/lib/qualification';
 import LeagueView from '@/components/tournament/LeagueView';
 import RoadToFinal from '@/components/tournament/RoadToFinal';
 import TournamentStats from '@/components/tournament/stats/TournamentStats';
+import ShareTournamentLinkButton from '@/components/share/ShareTournamentLinkButton';
 import TournamentTeams from '@/components/tournament/TournamentTeams';
 import AddTeamModal from '@/components/tournament/AddTeamModal';
 import { useGroundShape } from '@/lib/GroundShapeContext';
@@ -312,6 +313,7 @@ export default function Tournaments() {
             <Gavel className="w-4 h-4" />
             <span className="hidden sm:inline">Auction</span>
           </button>
+          <ShareTournamentLinkButton tournamentId={selected.id} tournamentName={selected.name} />
           <button
             onClick={handleFixturePdf}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 text-xs font-semibold shrink-0"
