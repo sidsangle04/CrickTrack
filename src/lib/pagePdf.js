@@ -26,6 +26,20 @@ export async function downloadElementPdf(element, filename = 'cricktrack.pdf') {
     useCORS: true,
     logging: false,
     windowWidth: element.scrollWidth,
+    onclone: (doc) => {
+      // html2canvas clips the lower half of text inside truncated / tight-leading
+      // cells, so relax those in the capture copy only.
+      const style = doc.createElement('style');
+      style.textContent = `
+        .truncate, [class*="overflow-hidden"], [class*="line-clamp"] {
+          overflow: visible !important;
+          text-overflow: clip !important;
+        }
+        td, th, td *, th * { line-height: 1.5 !important; }
+        td span, td div, td a, td button { overflow: visible !important; }
+      `;
+      doc.head.appendChild(style);
+    },
   });
 
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
