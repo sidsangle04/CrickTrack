@@ -85,7 +85,7 @@ export default function ShareStatsMenu({ open, onClose, stats, tournament }) {
         <DialogTitle className="text-sm font-semibold text-white">Share tournament statistics</DialogTitle>
 
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <Action icon={Link2} label={copied ? 'Link copied' : 'Copy public link'} onClick={copyLink} done={copied} />
+          <Action icon={Link2} label={copied ? 'Link copied' : 'Copy live view link'} onClick={copyLink} done={copied} />
           <Action icon={FileText} label="PDF report" onClick={() => openTournamentReport(stats, tournament)} />
         </div>
 

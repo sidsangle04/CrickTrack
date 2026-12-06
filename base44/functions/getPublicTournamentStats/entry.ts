@@ -111,6 +111,11 @@ export default async function (req) {
         round: tm.round,
         match_index: tm.match_index,
         match_id: tm.match_id || '',
+        team1_id: tm.team1_id || '',
+        team2_id: tm.team2_id || '',
+        stage_label: tm.stage_label || '',
+        status: tm.status,
+        winner_team_id: tm.winner_team_id || '',
       })),
       matches: matches.map(slimMatch),
       innings: toList(inningsRaw).map((i) => ({

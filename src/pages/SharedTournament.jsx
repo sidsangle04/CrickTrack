@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Loader2, Trophy, Lock } from 'lucide-react';
 import { buildTournamentStats } from '@/lib/tournamentStats';
 import StatTile from '@/components/tournament/stats/StatTile';
+import PublicFixtures from '@/components/share/PublicFixtures';
 import PagePdfButton from '@/components/PagePdfButton';
 import { Flag, TrendingUp, Target, Timer, Flame, Zap, Award, Crosshair } from 'lucide-react';
 
@@ -99,6 +100,8 @@ export default function SharedTournament() {
     },
     enabled: !!tournamentId,
     retry: false,
+    // Keeps the page live for spectators while matches are being scored.
+    refetchInterval: 20000,
   });
 
   if (!tournamentId) {
@@ -146,6 +149,9 @@ export default function SharedTournament() {
           {overview.matches} completed {overview.matches === 1 ? 'match' : 'matches'}
           {overview.live_matches > 0 ? ` · ${overview.live_matches} in progress` : ''}
         </p>
+        <p className="text-[11px] text-slate-500 mt-1">
+          Updates automatically while matches are in play · view only
+        </p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -172,6 +178,12 @@ export default function SharedTournament() {
       </div>
 
       <div className="space-y-5">
+        <PublicFixtures
+          tournamentMatches={data.tournamentMatches || []}
+          matches={data.matches || []}
+          innings={data.innings || []}
+          teams={data.teams || []}
+        />
         <Table
           title="Points table"
           head={['Team', 'P', 'W', 'L', 'T', 'NR', 'Pts', 'NRR']}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, MoreVertical } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import ShareLiveViewButton from '@/components/share/ShareLiveViewButton';
 import { createPageUrl } from '../../utils';
 import { isTestMatch, getLeadTrailBanner, oversRemaining } from '../../lib/testCricket';
 
@@ -46,12 +47,21 @@ export default function ScoreHeader({
           </span>
         </div>
         
-        <button 
-          onClick={onMenuOpen}
-          className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
-        >
-          <MoreVertical className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          {match?.id && (
+            <ShareLiveViewButton
+              matchId={match.id}
+              iconOnly
+              className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+            />
+          )}
+          <button 
+            onClick={onMenuOpen}
+            className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+          >
+            <MoreVertical className="w-5 h-5" />
+          </button>
+        </div>
       </div>
       
       {/* Main Score Display */}
