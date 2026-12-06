@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Eye, CheckCircle2 } from 'lucide-react';
+import { Play, Eye, CheckCircle2, RotateCcw } from 'lucide-react';
 import QualificationPanel from './QualificationPanel';
 
 function TeamChip({ team, teamId, isWinner }) {
@@ -184,18 +184,28 @@ export default function LeagueView({
                         </div>
                         <div className="mt-2.5 pt-2 border-t border-slate-700/40">
                           {decided ? (
-                            hasGame ? (
-                              <button
-                                onClick={() => onOpenMatch(m.match_id, gameStatus)}
-                                className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-300 hover:text-white"
-                              >
-                                <Eye className="w-3.5 h-3.5" /> View Match
-                              </button>
-                            ) : res === 'tie' ? (
-                              <div className="text-center text-xs text-slate-500">Tie / No result</div>
-                            ) : (
-                              <div className="text-center text-xs text-emerald-400/80">Result recorded</div>
-                            )
+                            <div className="space-y-1">
+                              {hasGame ? (
+                                <button
+                                  onClick={() => onOpenMatch(m.match_id, gameStatus)}
+                                  className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-300 hover:text-white"
+                                >
+                                  <Eye className="w-3.5 h-3.5" /> View Match
+                                </button>
+                              ) : res === 'tie' ? (
+                                <div className="text-center text-xs text-slate-500">Tie / No result</div>
+                              ) : (
+                                <div className="text-center text-xs text-emerald-400/80">Result recorded</div>
+                              )}
+                              {res && res !== 'tie' && (
+                                <button
+                                  onClick={() => onSetWinner(m.id, '')}
+                                  className="w-full flex items-center justify-center gap-1 text-[10px] text-slate-400 hover:text-white"
+                                >
+                                  <RotateCcw className="w-3 h-3" /> Undo winner
+                                </button>
+                              )}
+                            </div>
                           ) : m.team1_id && m.team2_id ? (
                             hasGame ? (
                               <button

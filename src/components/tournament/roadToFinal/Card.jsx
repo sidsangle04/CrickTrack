@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Eye, Play } from 'lucide-react';
+import { Crown, Eye, Play, RotateCcw } from 'lucide-react';
 
 // Chamfered frame — an outer clipped layer acts as the 1px border.
 export const CHAMFER =
@@ -91,18 +91,31 @@ export function MatchCardBody({
 
   let action;
   if (winner) {
-    action =
-      linked && onOpenMatch ? (
-        <button
-          type="button"
-          onClick={() => onOpenMatch(row.match_id, linked.status)}
-          className="w-full flex items-center justify-center gap-1 text-[10px] text-slate-300 hover:text-white"
-        >
-          <Eye className="w-3 h-3" /> View match
-        </button>
-      ) : (
-        <div className="text-center text-[10px] text-emerald-400">Winner advances</div>
-      );
+    action = (
+      <div className="flex items-center justify-center gap-1">
+        {linked && onOpenMatch ? (
+          <button
+            type="button"
+            onClick={() => onOpenMatch(row.match_id, linked.status)}
+            className="flex items-center justify-center gap-1 text-[10px] text-slate-300 hover:text-white"
+          >
+            <Eye className="w-3 h-3" /> View match
+          </button>
+        ) : (
+          <span className="text-center text-[10px] text-emerald-400">Winner advances</span>
+        )}
+        {onSetWinner && (
+          <button
+            type="button"
+            onClick={() => onSetWinner(row.id, '')}
+            title="Undo winner"
+            className="shrink-0 p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-700"
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+    );
   } else if (ready) {
     if (linked) {
       action = onOpenMatch ? (

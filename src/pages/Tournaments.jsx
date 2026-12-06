@@ -214,14 +214,22 @@ export default function Tournaments() {
       base44.entities.Tournament
         .update(selected.id, { champion_team_id: champion, status: 'completed' })
         .then(() => queryClient.invalidateQueries(['tournaments']));
+    } else if (!champion && selected.champion_team_id && championRef.current !== key) {
+      // The final's winner was undone — drop the champion so the game can be
+      // played again.
+      championRef.current = key;
+      base44.entities.Tournament
+        .update(selected.id, { champion_team_id: '', status: 'in_progress' })
+        .then(() => queryClient.invalidateQueries(['tournaments']));
     }
   }, [derived, selected, queryClient]);
 
   const handleSetWinner = async (tmId, winnerId) => {
-    if (!winnerId) return;
+    // An empty winner undoes a tap made by mistake, so the game can still be
+    // started or scored.
     await base44.entities.TournamentMatch.update(tmId, {
-      winner_team_id: winnerId,
-      status: 'completed'
+      winner_team_id: winnerId || '',
+      ...(winnerId ? { status: 'completed' } : {})
     });
     queryClient.invalidateQueries(['tournament-matches', selectedId]);
   };

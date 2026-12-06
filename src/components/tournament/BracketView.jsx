@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Eye, CheckCircle2, Crown } from 'lucide-react';
+import { Play, Eye, CheckCircle2, Crown, RotateCcw } from 'lucide-react';
 
 function TeamRow({ teamId, isWinner, onPick }) {
   const team = teamId || null;
@@ -94,18 +94,26 @@ export default function BracketView({
 
                       <div className="mt-3 pt-2 border-t border-slate-700/50">
                         {m.winner ? (
-                          hasGame ? (
+                          <div className="space-y-1">
+                            {hasGame ? (
+                              <button
+                                onClick={() => onOpenMatch(m.match_id, gameStatus)}
+                                className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-300 hover:text-white"
+                              >
+                                <Eye className="w-3.5 h-3.5" /> View Match
+                              </button>
+                            ) : (
+                              <div className="text-center text-xs text-emerald-400/80">
+                                Winner advances
+                              </div>
+                            )}
                             <button
-                              onClick={() => onOpenMatch(m.match_id, gameStatus)}
-                              className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-300 hover:text-white"
+                              onClick={() => onSetWinner(m.id, '')}
+                              className="w-full flex items-center justify-center gap-1 text-[10px] text-slate-400 hover:text-white"
                             >
-                              <Eye className="w-3.5 h-3.5" /> View Match
+                              <RotateCcw className="w-3 h-3" /> Undo winner
                             </button>
-                          ) : (
-                            <div className="text-center text-xs text-emerald-400/80">
-                              Winner advances
-                            </div>
-                          )
+                          </div>
                         ) : ready ? (
                           hasGame ? (
                             <button
