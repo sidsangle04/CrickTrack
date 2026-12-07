@@ -1,5 +1,5 @@
 import React from 'react';
-import { Upload, FileText, Link2, CheckCircle2, Lock } from 'lucide-react';
+import { Upload, FileText, CheckCircle2, Lock } from 'lucide-react';
 import DemoShell from '@/components/demo/DemoShell';
 import DemoLockedAction from '@/components/demo/DemoLockedAction';
 
@@ -15,12 +15,6 @@ const CARDS = [
     title: 'Ball-by-ball Excel / CSV',
     body: 'Import a ball-by-ball log and get wagon wheels, pitch maps, over-by-over momentum and a full match report.',
     hint: 'Best for detailed analysis',
-  },
-  {
-    icon: Link2,
-    title: 'Play-Cricket URL',
-    body: 'Paste a Play-Cricket results link and pull the completed match in directly, teams and players included.',
-    hint: 'Best for quick entry',
   },
 ];
 
