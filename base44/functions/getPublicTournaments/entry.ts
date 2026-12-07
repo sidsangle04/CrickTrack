@@ -10,6 +10,10 @@ export default async function (req) {
     const { ground_mode } = await req.json().catch(() => ({}));
     const service = base44.asServiceRole;
 
+    // Who is asking, when they are signed in. Their own tournaments open in the
+    // editable view; everyone else's stay read-only.
+    const me = await base44.auth.me().catch(() => null);
+
     const query = ground_mode ? { ground_mode } : {};
     const tournaments = toList(
       await service.entities.Tournament.filter(query, { sort: '-updated_date', limit: 60 })
@@ -78,6 +82,7 @@ export default async function (req) {
         fixtures_total: own.length,
         fixtures_played: played.length,
         live_count: live.length,
+        is_mine: !!me?.id && t.created_by_id === me.id,
         results,
       };
     });

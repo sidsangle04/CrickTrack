@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, ChevronRight, Radio, Users } from 'lucide-react';
+import { Trophy, ChevronRight, Radio, Users, Pencil } from 'lucide-react';
 
 const STATUS = {
   in_progress: { label: 'In progress', className: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
@@ -77,13 +77,28 @@ export default function PublicTournamentCard({ tournament }) {
         </div>
       )}
 
-      <Link
-        to={`/SharedTournament?tournamentId=${tournament.id}`}
-        className="mt-auto px-4 py-2.5 border-t border-slate-700/40 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10 transition-colors flex items-center justify-between"
-      >
-        View tournament, results &amp; statistics
-        <ChevronRight className="w-4 h-4" />
-      </Link>
+      {/* Only the account that created a tournament can change it: its own
+          card opens the editable page, every other card the read-only view. */}
+      {tournament.is_mine ? (
+        <Link
+          to="/Tournaments"
+          className="mt-auto px-4 py-2.5 border-t border-slate-700/40 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10 transition-colors flex items-center justify-between"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Pencil className="w-3.5 h-3.5" />
+            Yours · manage &amp; edit
+          </span>
+          <ChevronRight className="w-4 h-4" />
+        </Link>
+      ) : (
+        <Link
+          to={`/SharedTournament?tournamentId=${tournament.id}`}
+          className="mt-auto px-4 py-2.5 border-t border-slate-700/40 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10 transition-colors flex items-center justify-between"
+        >
+          View tournament, results &amp; statistics
+          <ChevronRight className="w-4 h-4" />
+        </Link>
+      )}
     </div>
   );
 }

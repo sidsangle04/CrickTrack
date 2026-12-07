@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import {
   Trophy,
@@ -16,7 +16,8 @@ import {
   BarChart3,
   FileDown,
   Gavel,
-  Users
+  Users,
+  Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import CreateTournamentModal from '@/components/tournament/CreateTournamentModal';
@@ -494,6 +495,14 @@ export default function Tournaments() {
           <Plus className="w-4 h-4 mr-2" /> New
         </Button>
       </div>
+
+      <Link
+        to="/PublicTournaments"
+        className="inline-flex items-center gap-1.5 mb-4 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors"
+      >
+        <Globe className="w-3.5 h-3.5" />
+        Browse tournaments from every CrickTrack profile
+      </Link>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
