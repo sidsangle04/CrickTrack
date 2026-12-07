@@ -8,6 +8,7 @@
 // Dismissals a bowler is credited with. Run-outs, retired, obstructing etc.
 // are never bowler wickets.
 import { computeStandings } from '@/lib/bracket';
+import { battingPoints, bowlingPoints, fieldingPoints } from '@/lib/mvpRating';
 
 const BOWLER_WICKETS = new Set(['bowled', 'caught', 'lbw', 'stumped', 'hit_wicket']);
 
@@ -232,6 +233,51 @@ export function buildTournamentStats({
       total: row.catches + row.run_outs + row.stumpings,
     };
   });
+
+  // ---------- MVP ----------
+  // The Player of the Match rating, summed over every completed match: batting
+  // and bowling points are earned innings by innings, fielding from dismissals.
+  const mvpMap = new Map();
+  const mvpRow = (playerId) => {
+    let row = mvpMap.get(playerId);
+    if (!row) {
+      row = { player_id: playerId, batting: 0, bowling: 0, fielding: 0, innings: 0 };
+      mvpMap.set(playerId, row);
+    }
+    return row;
+  };
+  finalBatters.forEach((b) => {
+    if (!hasBatted(b)) return;
+    const row = mvpRow(b.player_id);
+    row.batting += battingPoints(b);
+    row.innings += 1;
+  });
+  finalBowlers.forEach((b) => {
+    mvpRow(b.player_id).bowling += bowlingPoints(b);
+  });
+  field.forEach((f) => {
+    mvpRow(f.player_id).fielding += fieldingPoints(f);
+  });
+
+  const oneDp = (v) => Math.round((v || 0) * 10) / 10;
+  const mvp = [...mvpMap.values()]
+    .map((row) => {
+      const player = playersById[row.player_id];
+      const teamId = player?.team_id || '';
+      return {
+        ...row,
+        name: player?.name || 'Unknown player',
+        team_id: teamId,
+        team_name: teamsById[teamId]?.short_name || teamsById[teamId]?.name || '',
+        matches: matchesByPlayer.get(row.player_id)?.size || 0,
+        batting: oneDp(row.batting),
+        bowling: oneDp(row.bowling),
+        fielding: oneDp(row.fielding),
+        total: oneDp(row.batting + row.bowling + row.fielding),
+      };
+    })
+    .filter((row) => row.total !== 0)
+    .sort((a, b) => b.total - a.total);
 
   // ---------- teams ----------
   const teamIds = [
@@ -601,6 +647,7 @@ export function buildTournamentStats({
     batting,
     bowling,
     fielding,
+    mvp,
     teams: teamRows,
     pointsTable,
     hasLeagueStage,

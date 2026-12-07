@@ -9,12 +9,14 @@ import BowlingLeaderboard from './BowlingLeaderboard';
 import FieldingLeaderboard from './FieldingLeaderboard';
 import TeamPerformance from './TeamPerformance';
 import TournamentRecords from './TournamentRecords';
+import TournamentMvp from './TournamentMvp';
 import PlayerTournamentCard from './PlayerTournamentCard';
 import TeamTournamentCard from './TeamTournamentCard';
 import ShareStatsMenu from './ShareStatsMenu';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
+  { key: 'mvp', label: 'MVP' },
   { key: 'batting', label: 'Batting' },
   { key: 'bowling', label: 'Bowling' },
   { key: 'fielding', label: 'Fielding' },
@@ -177,6 +179,9 @@ export default function TournamentStats({ tournament, tournamentMatches = [], ma
       </div>
 
       {tab === 'overview' && <StatsOverview stats={stats} onSelectPlayer={setPlayerId} />}
+      {tab === 'mvp' && (
+        <TournamentMvp rows={stats.mvp || []} tournamentName={tournament.name} />
+      )}
       {tab === 'batting' && (
         <BattingLeaderboard
           rows={stats.batting}

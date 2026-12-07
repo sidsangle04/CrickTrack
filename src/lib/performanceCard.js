@@ -52,6 +52,21 @@ const CATEGORIES = {
   },
 };
 
+const rating = (v) => (Math.round((v || 0) * 10) / 10).toFixed(1);
+
+CATEGORIES.mvp = {
+  pill: 'MVP',
+  headlineLabel: 'RATING',
+  accent: '#fbbf24',
+  headline: (r) => rating(r.total),
+  tiles: (r) => [
+    { label: 'MATCHES', value: r.matches },
+    { label: 'BATTING', value: rating(r.batting) },
+    { label: 'BOWLING', value: rating(r.bowling) },
+    { label: 'FIELDING', value: rating(r.fielding) },
+  ],
+};
+
 export function performanceCardPayload({ category, row, rank, tournamentName }) {
   const conf = CATEGORIES[category];
   if (!conf || !row) return null;
