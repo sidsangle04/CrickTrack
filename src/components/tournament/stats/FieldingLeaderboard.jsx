@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Hand, Crown } from 'lucide-react';
+import PerformanceCardButton from './PerformanceCardButton';
 
 const SORTS = [
   { key: 'total', label: 'Most dismissals' },
@@ -8,7 +9,7 @@ const SORTS = [
   { key: 'stumpings', label: 'Most stumpings' },
 ];
 
-export default function FieldingLeaderboard({ rows = [], search = '', onSelectPlayer }) {
+export default function FieldingLeaderboard({ rows = [], search = '', onSelectPlayer, tournamentName }) {
   const [sort, setSort] = useState('total');
 
   const visible = useMemo(() => {
@@ -42,7 +43,7 @@ export default function FieldingLeaderboard({ rows = [], search = '', onSelectPl
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs min-w-[520px]">
+          <table className="w-full text-xs min-w-[560px]">
             <thead>
               <tr className="text-slate-400 border-b border-slate-700/50">
                 <th className="text-left px-3 py-2 font-medium">#</th>
@@ -53,6 +54,7 @@ export default function FieldingLeaderboard({ rows = [], search = '', onSelectPl
                 <th className="text-right px-2 py-2 font-medium">Run-outs</th>
                 <th className="text-right px-2 py-2 font-medium">Stumpings</th>
                 <th className="text-right px-3 py-2 font-medium text-white">Total</th>
+                <th className="text-center px-2 py-2 font-medium">Card</th>
               </tr>
             </thead>
             <tbody>
@@ -77,6 +79,16 @@ export default function FieldingLeaderboard({ rows = [], search = '', onSelectPl
                   <td className="text-right px-2 py-2 text-slate-300 tabular-nums">{r.run_outs}</td>
                   <td className="text-right px-2 py-2 text-slate-300 tabular-nums">{r.stumpings}</td>
                   <td className="text-right px-3 py-2 text-white font-bold tabular-nums">{r.total}</td>
+                  <td className="px-2 py-2 text-center">
+                    {i < 5 && (
+                      <PerformanceCardButton
+                        category="fielding"
+                        row={r}
+                        rank={i + 1}
+                        tournamentName={tournamentName}
+                      />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

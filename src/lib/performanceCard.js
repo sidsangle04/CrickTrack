@@ -133,7 +133,9 @@ function wrapLines(ctx, text, maxWidth) {
     }
   });
   if (line) lines.push(line);
-  return lines.length ? lines.slice(0, 2) : ['Player'];
+  if (!lines.length) return ['Player'];
+  if (lines.length > 2) return [lines[0], `${lines[1]}…`];
+  return lines;
 }
 
 function fitText(ctx, text, maxWidth) {

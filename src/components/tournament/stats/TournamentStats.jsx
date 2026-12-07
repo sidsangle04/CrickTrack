@@ -178,13 +178,28 @@ export default function TournamentStats({ tournament, tournamentMatches = [], ma
 
       {tab === 'overview' && <StatsOverview stats={stats} onSelectPlayer={setPlayerId} />}
       {tab === 'batting' && (
-        <BattingLeaderboard rows={stats.batting} search={search} onSelectPlayer={setPlayerId} />
+        <BattingLeaderboard
+          rows={stats.batting}
+          search={search}
+          onSelectPlayer={setPlayerId}
+          tournamentName={tournament.name}
+        />
       )}
       {tab === 'bowling' && (
-        <BowlingLeaderboard rows={stats.bowling} search={search} onSelectPlayer={setPlayerId} />
+        <BowlingLeaderboard
+          rows={stats.bowling}
+          search={search}
+          onSelectPlayer={setPlayerId}
+          tournamentName={tournament.name}
+        />
       )}
       {tab === 'fielding' && (
-        <FieldingLeaderboard rows={stats.fielding} search={search} onSelectPlayer={setPlayerId} />
+        <FieldingLeaderboard
+          rows={stats.fielding}
+          search={search}
+          onSelectPlayer={setPlayerId}
+          tournamentName={tournament.name}
+        />
       )}
       {tab === 'teams' && (
         <TeamPerformance

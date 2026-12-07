@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Crown, ArrowUpDown } from 'lucide-react';
+import PerformanceCardButton from './PerformanceCardButton';
 
 const SORTS = [
   { key: 'runs', label: 'Runs' },
@@ -11,7 +12,7 @@ const SORTS = [
 
 const fmt = (v) => (v === null || v === undefined ? '—' : v);
 
-export default function BattingLeaderboard({ rows = [], search = '', onSelectPlayer }) {
+export default function BattingLeaderboard({ rows = [], search = '', onSelectPlayer, tournamentName }) {
   const [sort, setSort] = useState('runs');
   const [minInnings, setMinInnings] = useState(1);
 
@@ -59,7 +60,7 @@ export default function BattingLeaderboard({ rows = [], search = '', onSelectPla
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs min-w-[880px]">
+          <table className="w-full text-xs min-w-[920px]">
             <thead>
               <tr className="text-slate-400 border-b border-slate-700/50">
                 <th className="text-left px-3 py-2 font-medium">#</th>
@@ -76,6 +77,7 @@ export default function BattingLeaderboard({ rows = [], search = '', onSelectPla
                 <th className="text-right px-2 py-2 font-medium">6s</th>
                 <th className="text-right px-2 py-2 font-medium">30s</th>
                 <th className="text-right px-3 py-2 font-medium">50s</th>
+                <th className="text-center px-2 py-2 font-medium">Card</th>
               </tr>
             </thead>
             <tbody>
@@ -108,6 +110,16 @@ export default function BattingLeaderboard({ rows = [], search = '', onSelectPla
                     <td className="text-right px-2 py-2 text-amber-400 tabular-nums">{r.sixes}</td>
                     <td className="text-right px-2 py-2 text-slate-400 tabular-nums">{r.thirties}</td>
                     <td className="text-right px-3 py-2 text-slate-400 tabular-nums">{r.fifties}</td>
+                    <td className="px-2 py-2 text-center">
+                      {i < 5 && (
+                        <PerformanceCardButton
+                          category="batting"
+                          row={r}
+                          rank={i + 1}
+                          tournamentName={tournamentName}
+                        />
+                      )}
+                    </td>
                   </tr>
                 );
               })}
