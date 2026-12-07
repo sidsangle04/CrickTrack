@@ -67,12 +67,13 @@ CATEGORIES.mvp = {
   ],
 };
 
-export function performanceCardPayload({ category, row, rank, tournamentName }) {
+export function performanceCardPayload({ category, row, rank, tournamentName, photoUrl }) {
   const conf = CATEGORIES[category];
   if (!conf || !row) return null;
   return {
     category,
     rank,
+    photoUrl: photoUrl || '',
     playerName: row.name || 'Player',
     teamName: row.team_name || '',
     tournamentName: tournamentName || 'Tournament',
@@ -177,7 +178,10 @@ export async function buildPerformanceCardCanvas(payload) {
   const accent = payload.accent || '#34d399';
 
   if (document.fonts?.ready) await document.fonts.ready;
-  const logoImg = await loadImage(LOGO_URL);
+  const [logoImg, photoImg] = await Promise.all([
+    loadImage(LOGO_URL),
+    loadImage(payload.photoUrl),
+  ]);
 
   const scratch = document.createElement('canvas').getContext('2d');
   scratch.font = font(900, 30);
@@ -300,12 +304,25 @@ export async function buildPerformanceCardCanvas(payload) {
   ctx.stroke();
   ctx.restore();
 
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = font(900, 54);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(initials(payload.playerName), avatarCX, avatarCY + 2);
-  ctx.textBaseline = 'alphabetic';
+  // The player's own photo when their profile has one, initials otherwise.
+  if (photoImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(avatarCX, avatarCY, avatarSize / 2 - 3, 0, Math.PI * 2);
+    ctx.clip();
+    const ratio = Math.max(avatarSize / photoImg.width, avatarSize / photoImg.height);
+    const dw = photoImg.width * ratio;
+    const dh = photoImg.height * ratio;
+    ctx.drawImage(photoImg, avatarCX - dw / 2, avatarCY - dh / 2, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = font(900, 54);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(initials(payload.playerName), avatarCX, avatarCY + 2);
+    ctx.textBaseline = 'alphabetic';
+  }
 
   // ---- name + team ---------------------------------------------------------
   ctx.fillStyle = '#ffffff';

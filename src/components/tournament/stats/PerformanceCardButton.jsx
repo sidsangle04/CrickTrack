@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { downloadPerformanceCard, performanceCardPayload } from '@/lib/performanceCard';
+import { resolvePlayerPhoto } from '@/lib/playerPhoto';
 
 // Downloads a player's shareable performance card image for one leaderboard row.
 export default function PerformanceCardButton({ category, row, rank, tournamentName }) {
@@ -11,8 +12,9 @@ export default function PerformanceCardButton({ category, row, rank, tournamentN
     if (busy) return;
     setBusy(true);
     try {
+      const photoUrl = await resolvePlayerPhoto(row);
       await downloadPerformanceCard(
-        performanceCardPayload({ category, row, rank, tournamentName })
+        performanceCardPayload({ category, row, rank, tournamentName, photoUrl })
       );
     } finally {
       setBusy(false);
