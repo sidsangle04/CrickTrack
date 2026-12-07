@@ -7,7 +7,9 @@ export default function ShareTournamentLinkButton({ tournamentId, tournamentName
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/SharedTournament?tournamentId=${tournamentId}`;
+    // Always the published address: a link copied while the app was open on a
+    // preview or temporary host stops working once that host is gone.
+    const url = `https://cricktrack.com/SharedTournament?tournamentId=${tournamentId}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: `${tournamentName || 'Tournament'} on CrickTrack`, url });

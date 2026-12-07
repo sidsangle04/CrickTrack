@@ -30,6 +30,7 @@ import FoundersNote from './pages/FoundersNote';
 import Unsubscribe from './pages/Unsubscribe';
 import SharedScorecard from './pages/SharedScorecard';
 import SharedTournament from './pages/SharedTournament';
+import PublicTournaments from './pages/PublicTournaments';
 import LiveMatchView from './pages/LiveMatchView';
 import WebViewBackHandler from '@/components/WebViewBackHandler';
 import { GroundShapeProvider, useGroundShape } from '@/lib/GroundShapeContext';
@@ -44,7 +45,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   : <>{children}</>;
 
 // Pages any visitor can open without an account.
-const PUBLIC_PATHS = ['/', '/About', '/Contact', '/about', '/contact', '/FoundersNote', '/unsubscribe', '/SharedScorecard', '/SharedTournament', '/LiveMatch'];
+const PUBLIC_PATHS = ['/', '/About', '/Contact', '/about', '/contact', '/FoundersNote', '/unsubscribe', '/SharedScorecard', '/SharedTournament', '/PublicTournaments', '/LiveMatch'];
 
 // Sections a signed-out visitor can explore with clearly labelled sample data.
 const DEMO_PATHS = [
@@ -162,6 +163,7 @@ const AuthenticatedApp = () => {
       <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route path="/SharedScorecard" element={<SharedScorecard />} />
       <Route path="/SharedTournament" element={<SharedTournament />} />
+      <Route path="/PublicTournaments" element={<PublicTournaments />} />
       <Route path="/LiveMatch" element={<LiveMatchView />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
