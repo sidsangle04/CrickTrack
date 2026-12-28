@@ -16,6 +16,7 @@ import {
   Quote,
   Globe,
   Bot,
+  Radio,
 } from 'lucide-react';
 import { createPageUrl } from '../utils';
 import {
@@ -42,6 +43,7 @@ const LINKS = [
   { label: 'Import', page: 'ImportMatch', to: null, icon: Upload },
   { label: 'Public tournaments', page: 'PublicTournaments', to: '/PublicTournaments', icon: Globe },
   { label: 'Assistant', page: 'Assistant', to: '/Assistant', icon: Bot },
+  { label: 'Live Commentary', page: 'LiveCommentary', to: '/LiveCommentary', icon: Radio },
   { label: 'Settings', page: 'Settings', to: '/Settings', icon: SettingsIcon },
 ];
 

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Send } from 'lucide-react';
 import MessageBubble from '@/components/assistant/MessageBubble';
 
-export default function AssistantChat({ messages = [], sending, onSend, error }) {
+export default function AssistantChat({ messages = [], sending, onSend, error, suggestions = [], onSuggestion }) {
   const [text, setText] = useState('');
   const endRef = useRef(null);
 
@@ -52,6 +52,21 @@ export default function AssistantChat({ messages = [], sending, onSend, error })
       </div>
 
       <div className="border-t border-slate-700/50 bg-slate-900/60 p-3 sm:p-4">
+        {suggestions.length > 0 && onSuggestion && (
+          <div className="flex gap-1.5 overflow-x-auto pb-2 mb-1 -mx-1 px-1">
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={sending}
+                onClick={() => onSuggestion(s)}
+                className="shrink-0 whitespace-nowrap rounded-full border border-slate-700/60 bg-slate-800/70 px-3 py-1.5 text-xs text-slate-300 hover:text-white hover:border-emerald-500/40 disabled:opacity-40 transition-colors"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             value={text}

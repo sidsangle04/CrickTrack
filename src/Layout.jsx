@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
-import { Home, Home as HomeIcon, BarChart3, Trophy, Upload, RefreshCw, Users, Settings as SettingsIcon, Bot } from 'lucide-react';
+import { Home, Home as HomeIcon, BarChart3, Trophy, Upload, RefreshCw, Users, Settings as SettingsIcon, Bot, Radio } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGroundShape } from '@/lib/GroundShapeContext';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -143,6 +143,17 @@ export default function Layout({ children, currentPageName }) {
                 modeLabel={isCircular ? 'Standard' : 'TURF'}
                 onSwitchMode={handleChangeMode}
               />
+              <Link
+                to="/LiveCommentary"
+                className={`hidden md:inline-flex items-center justify-center p-2 rounded-lg shrink-0 transition-all ${
+                  currentPageName === 'LiveCommentary'
+                    ? 'bg-emerald-500/20 text-emerald-400'
+                    : 'bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700'
+                }`}
+                title="Live Commentary"
+                aria-label="Open Live Commentary">
+                <Radio className="w-4 h-4" />
+              </Link>
               <Link
                 to="/Assistant"
                 className={`hidden md:inline-flex items-center justify-center p-2 rounded-lg shrink-0 transition-all ${
