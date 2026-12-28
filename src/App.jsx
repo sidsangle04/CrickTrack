@@ -31,6 +31,7 @@ import Unsubscribe from './pages/Unsubscribe';
 import SharedScorecard from './pages/SharedScorecard';
 import SharedTournament from './pages/SharedTournament';
 import PublicTournaments from './pages/PublicTournaments';
+import Assistant from './pages/Assistant';
 import LiveMatchView from './pages/LiveMatchView';
 import WebViewBackHandler from '@/components/WebViewBackHandler';
 import { GroundShapeProvider, useGroundShape } from '@/lib/GroundShapeContext';
@@ -61,6 +62,7 @@ const DEMO_PATHS = [
 // Sections that read or write the account's own data — these always need a login.
 const PRIVATE_PATHS = [
   '/Dashboard',
+  '/Assistant',
   '/Auction',
   '/Settings',
   '/MatchSetup',
@@ -164,6 +166,7 @@ const AuthenticatedApp = () => {
       <Route path="/SharedScorecard" element={<SharedScorecard />} />
       <Route path="/SharedTournament" element={<SharedTournament />} />
       <Route path="/PublicTournaments" element={<PublicTournaments />} />
+      <Route path="/Assistant" element={withLayout('Assistant', Assistant)} />
       <Route path="/LiveMatch" element={<LiveMatchView />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>

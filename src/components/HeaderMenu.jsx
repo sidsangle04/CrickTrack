@@ -15,6 +15,7 @@ import {
   Mail,
   Quote,
   Globe,
+  Bot,
 } from 'lucide-react';
 import { createPageUrl } from '../utils';
 import {
@@ -40,6 +41,7 @@ const LINKS = [
   { label: 'Tournaments', page: 'Tournaments', to: null, icon: Trophy },
   { label: 'Import', page: 'ImportMatch', to: null, icon: Upload },
   { label: 'Public tournaments', page: 'PublicTournaments', to: '/PublicTournaments', icon: Globe },
+  { label: 'Assistant', page: 'Assistant', to: '/Assistant', icon: Bot },
   { label: 'Settings', page: 'Settings', to: '/Settings', icon: SettingsIcon },
 ];
 
