@@ -32,6 +32,7 @@ import SharedScorecard from './pages/SharedScorecard';
 import SharedTournament from './pages/SharedTournament';
 import PublicTournaments from './pages/PublicTournaments';
 import Assistant from './pages/Assistant';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import LiveCommentary from './pages/LiveCommentary';
 import LiveMatchView from './pages/LiveMatchView';
 import WebViewBackHandler from '@/components/WebViewBackHandler';
@@ -47,7 +48,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   : <>{children}</>;
 
 // Pages any visitor can open without an account.
-const PUBLIC_PATHS = ['/', '/About', '/Contact', '/about', '/contact', '/FoundersNote', '/unsubscribe', '/SharedScorecard', '/SharedTournament', '/PublicTournaments', '/LiveMatch'];
+const PUBLIC_PATHS = ['/', '/About', '/Contact', '/about', '/contact', '/FoundersNote', '/PrivacyPolicy', '/unsubscribe', '/SharedScorecard', '/SharedTournament', '/PublicTournaments', '/LiveMatch'];
 
 // Sections a signed-out visitor can explore with clearly labelled sample data.
 const DEMO_PATHS = [
@@ -163,6 +164,7 @@ const AuthenticatedApp = () => {
       <Route path="/about" element={withLayout('About', About)} />
       <Route path="/contact" element={withLayout('Contact', Contact)} />
       <Route path="/FoundersNote" element={withLayout('FoundersNote', FoundersNote)} />
+      <Route path="/PrivacyPolicy" element={withLayout('PrivacyPolicy', PrivacyPolicy)} />
       <Route path="/Dashboard" element={withLayout('Dashboard', Dashboard)} />
       <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route path="/SharedScorecard" element={<SharedScorecard />} />

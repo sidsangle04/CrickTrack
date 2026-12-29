@@ -78,6 +78,11 @@ export default function LandingCommunity() {
             About CrickTrack
           </Link>
           <Link
+            to="/PrivacyPolicy"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 px-6 py-3 text-sm font-semibold text-slate-200 transition-all hover:border-slate-600 hover:text-white">
+            Privacy Policy
+          </Link>
+          <Link
             to="/PublicTournaments"
             className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-6 py-3 text-sm font-semibold text-emerald-300 transition-all hover:bg-emerald-500/15">
             <Trophy className="h-4 w-4" />
