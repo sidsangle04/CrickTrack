@@ -371,12 +371,19 @@ export function buildTournamentStats({
     if (!i.match_id) return;
     (inningsByMatch[i.match_id] = inningsByMatch[i.match_id] || []).push(i);
   });
+  // The league table is frozen once the league stage finishes (the snapshot
+  // saved on the tournament); individual player stats keep updating regardless.
+  const frozenStandings =
+    Array.isArray(tournament?.final_standings) && tournament.final_standings.length
+      ? tournament.final_standings
+      : null;
   const pointsTable = hasLeagueStage
-    ? computeStandings(
-        (tournamentMatches || []).filter((tm) => tm.stage === 'league'),
-        matchById,
-        inningsByMatch
-      ).map((s) => ({
+    ? (frozenStandings ||
+        computeStandings(
+          (tournamentMatches || []).filter((tm) => tm.stage === 'league'),
+          matchById,
+          inningsByMatch
+        )).map((s) => ({
         team_id: s.id,
         name: teamsById[s.id]?.name || 'Team',
         short_name: teamsById[s.id]?.short_name || '',

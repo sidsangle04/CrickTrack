@@ -7,7 +7,7 @@ import TeamBadge from './TeamBadge';
 // Read-only fixtures and results for a shared tournament link, split so a
 // spectator can tell at a glance what is finished, what is on now and what is
 // still to come. Every played match opens its scorecard.
-export default function PublicFixtures({ tournamentMatches = [], matches = [], innings = [], teams = [] }) {
+export default function PublicFixtures({ tournamentMatches = [], matches = [], innings = [], teams = [], knockout = null }) {
   const teamsMap = Object.fromEntries(teams.map((t) => [t.id, t]));
   const matchesMap = Object.fromEntries(matches.map((m) => [m.id, m]));
 
@@ -18,6 +18,15 @@ export default function PublicFixtures({ tournamentMatches = [], matches = [], i
       const live = isLiveMatch(match);
       const done = match?.status === 'completed';
       const scores = matchScorecards(match, innings, teamsMap);
+
+      // Knockout fixtures are seeded from the league table and the previous
+      // round's winners, so read the resolved teams from the bracket first.
+      const koRow =
+        tm.stage !== 'league' && knockout?.state?.[tm.round]?.[tm.match_index]
+          ? knockout.state[tm.round][tm.match_index]
+          : null;
+      const team1Id = koRow?.team1 || tm.team1_id || match?.team1_id || '';
+      const team2Id = koRow?.team2 || tm.team2_id || match?.team2_id || '';
 
       const outcome = live
         ? match?.status === 'innings_break'
@@ -40,13 +49,13 @@ export default function PublicFixtures({ tournamentMatches = [], matches = [], i
       return {
         id: tm.id,
         label: tm.stage_label || `Round ${tm.round ?? 1}`,
-        team1: teamsMap[tm.team1_id],
-        team2: teamsMap[tm.team2_id],
+        team1: teamsMap[team1Id],
+        team2: teamsMap[team2Id],
         scores,
         outcome,
         live,
         done,
-        winnerId: match?.winner_id || tm.winner_team_id || '',
+        winnerId: koRow?.winner || match?.winner_id || tm.winner_team_id || '',
         date: match?.date || '',
         venue: match?.venue || '',
         href,

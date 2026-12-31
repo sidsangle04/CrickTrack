@@ -293,6 +293,7 @@ export default function SharedTournament() {
           matches={data.matches || []}
           innings={data.innings || []}
           teams={data.teams || []}
+          knockout={derived.knockout}
         />
         {derived.standings?.length > 0 && (
           <PublicStandings

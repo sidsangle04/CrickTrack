@@ -28,8 +28,14 @@ export function deriveTournamentView({
 
   const leagueMatches = tournamentMatches.filter((m) => m.stage === 'league');
   const knockoutMatches = tournamentMatches.filter((m) => m.stage !== 'league');
-  const standings = computeStandings(leagueMatches, matchesMap, inningsByMatch);
-  const done = leagueComplete(leagueMatches, matchesMap);
+  // Once the league is decided the table is locked to the snapshot saved on the
+  // tournament, so it stops moving while the knockout games are played.
+  const frozen =
+    Array.isArray(tournament?.final_standings) && tournament.final_standings.length
+      ? tournament.final_standings
+      : null;
+  const standings = frozen || computeStandings(leagueMatches, matchesMap, inningsByMatch);
+  const done = leagueComplete(leagueMatches, matchesMap) || !!frozen;
 
   let knockout = null;
   let qualifyPlaces = tournament?.knockout_teams || 4;

@@ -105,6 +105,7 @@ export default async function (req) {
         knockout_pairing: tournament.knockout_pairing || 'standard',
         team_ids: tournament.team_ids || [],
         champion_team_id: tournament.champion_team_id || '',
+        final_standings: tournament.final_standings || [],
         ground_mode: tournament.ground_mode,
       },
       tournamentMatches: tournamentMatches.map((tm) => ({

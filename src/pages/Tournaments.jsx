@@ -147,6 +147,94 @@ export default function Tournaments() {
     });
   }, [tmMatches, matchesMap, selected, inningsByMatch, teamsMap]);
 
+  // Lock the league table once every league fixture is decided: the snapshot
+  // stays on the tournament so the table stops moving while knockout games and
+  // individual stats keep updating. If a league result is reopened, the
+  // snapshot is dropped so the table can move again.
+  const freezeRef = useRef('');
+  useEffect(() => {
+    if (!derived || !selected || !Array.isArray(derived.standings)) return;
+    const complete = derived.leagueComplete;
+    const hasSnapshot =
+      Array.isArray(selected.final_standings) && selected.final_standings.length > 0;
+    if (complete && !hasSnapshot) {
+      const snapshot = derived.standings.map((s) => ({
+        id: s.id,
+        p: s.p,
+        w: s.w,
+        l: s.l,
+        nr: s.nr,
+        pts: s.pts,
+        runsFor: s.runsFor,
+        oversFor: s.oversFor,
+        runsAgainst: s.runsAgainst,
+        oversAgainst: s.oversAgainst,
+        nrr: s.nrr
+      }));
+      const key = `${selected.id}|freeze|${JSON.stringify(snapshot)}`;
+      if (freezeRef.current === key) return;
+      freezeRef.current = key;
+      base44.entities.Tournament
+        .update(selected.id, { final_standings: snapshot })
+        .then(() => queryClient.invalidateQueries(['tournaments']));
+    } else if (!complete && hasSnapshot) {
+      const key = `${selected.id}|unfreeze`;
+      if (freezeRef.current === key) return;
+      freezeRef.current = key;
+      base44.entities.Tournament
+        .update(selected.id, { final_standings: [] })
+        .then(() => queryClient.invalidateQueries(['tournaments']));
+    }
+  }, [derived, selected, queryClient]);
+
+  // Write the resolved knockout teams (seeded from the league table and the
+  // previous round's winners) back onto the fixtures, so every match carries
+  // its real teams instead of staying blank/TBD.
+  const syncRef = useRef('');
+  useEffect(() => {
+    if (!derived?.knockout?.state || !selectedId) return;
+    const updates = [];
+    Object.entries(derived.knockout.state).forEach(([round, rowMap]) => {
+      Object.entries(rowMap).forEach(([idx, row]) => {
+        const tm = tmMatches.find(
+          (m) =>
+            m.stage !== 'league' &&
+            m.round === Number(round) &&
+            m.match_index === Number(idx)
+        );
+        if (!tm) return;
+        const team1 = row.team1 || '';
+        const team2 = row.team2 || '';
+        const linked = tm.match_id ? matchesMap[tm.match_id] : null;
+        const status = linked
+          ? linked.status === 'completed'
+            ? 'completed'
+            : ['live', 'innings_break', 'super_over'].includes(linked.status)
+            ? 'in_progress'
+            : linked.status === 'setup'
+            ? 'scheduled'
+            : 'in_progress'
+          : tm.winner_team_id
+          ? 'completed'
+          : 'pending';
+        if (
+          (tm.team1_id || '') !== team1 ||
+          (tm.team2_id || '') !== team2 ||
+          (tm.status || 'pending') !== status
+        ) {
+          updates.push({ id: tm.id, team1_id: team1, team2_id: team2, status });
+        }
+      });
+    });
+    if (!updates.length) return;
+    const key = JSON.stringify(updates);
+    if (syncRef.current === key) return;
+    syncRef.current = key;
+    base44.entities.TournamentMatch
+      .bulkUpdate(updates)
+      .then(() => queryClient.invalidateQueries(['tournament-matches', selectedId]));
+  }, [derived, tmMatches, matchesMap, selectedId, queryClient]);
+
   // Persist champion + completed status once the final is decided.
   const championRef = useRef('');
   useEffect(() => {

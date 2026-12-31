@@ -79,6 +79,48 @@
     "champion_team_id": {
       "type": "string",
       "description": "Winning team of the tournament"
+    },
+    "final_standings": {
+      "type": "array",
+      "description": "League table locked in when the last league match is decided; from then on the table no longer moves while knockout games and individual stats keep updating",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "p": {
+            "type": "number"
+          },
+          "w": {
+            "type": "number"
+          },
+          "l": {
+            "type": "number"
+          },
+          "nr": {
+            "type": "number"
+          },
+          "pts": {
+            "type": "number"
+          },
+          "runsFor": {
+            "type": "number"
+          },
+          "oversFor": {
+            "type": "number"
+          },
+          "runsAgainst": {
+            "type": "number"
+          },
+          "oversAgainst": {
+            "type": "number"
+          },
+          "nrr": {
+            "type": "number"
+          }
+        }
+      }
     }
   },
   "required": [
