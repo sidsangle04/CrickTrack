@@ -48,6 +48,9 @@ export default function PublicFixtures({ tournamentMatches = [], matches = [], i
 
       return {
         id: tm.id,
+        stage: tm.stage,
+        round: tm.round ?? 0,
+        matchIndex: tm.match_index ?? 0,
         label: tm.stage_label || `Round ${tm.round ?? 1}`,
         team1: teamsMap[team1Id],
         team2: teamsMap[team2Id],
@@ -66,7 +69,17 @@ export default function PublicFixtures({ tournamentMatches = [], matches = [], i
 
   // Live matches are shown in the live card at the top of the page.
   const upcoming = rows.filter((r) => !r.live && !r.done);
-  const results = rows.filter((r) => r.done).reverse();
+  // Most recent first: the Final, then Qualifier 2, Eliminator, Qualifier 1
+  // (or the knockout rounds in reverse), then the league matches newest round
+  // and newest fixture first.
+  const results = rows
+    .filter((r) => r.done)
+    .sort((a, b) => {
+      const aKO = a.stage !== 'league';
+      const bKO = b.stage !== 'league';
+      if (aKO !== bKO) return aKO ? -1 : 1;
+      return b.round - a.round || b.matchIndex - a.matchIndex;
+    });
 
   const Row = ({ r }) => (
     <Link to={r.href} className="block px-4 py-3 hover:bg-slate-700/30 transition-colors">
