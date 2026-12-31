@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { getOversDisplay } from '@/lib/scorecardText';
+import { matchScorecards, isLiveMatch } from '@/lib/publicMatchSummary';
+import TeamBadge from './TeamBadge';
 
-// Read-only fixtures and results for a shared tournament link. Every match that
-// has been played (or is being played) opens on its own page.
+// Read-only fixtures and results for a shared tournament link, split so a
+// spectator can tell at a glance what is finished, what is on now and what is
+// still to come. Every played match opens its scorecard.
 export default function PublicFixtures({ tournamentMatches = [], matches = [], innings = [], teams = [] }) {
   const teamsMap = Object.fromEntries(teams.map((t) => [t.id, t]));
   const matchesMap = Object.fromEntries(matches.map((m) => [m.id, m]));
@@ -13,18 +15,14 @@ export default function PublicFixtures({ tournamentMatches = [], matches = [], i
     .sort((a, b) => (a.round ?? 0) - (b.round ?? 0) || (a.match_index ?? 0) - (b.match_index ?? 0))
     .map((tm) => {
       const match = matchesMap[tm.match_id];
-      const played = innings
-        .filter((i) => i.match_id === tm.match_id && !i.is_super_over)
-        .sort((a, b) => (a.innings_number ?? 0) - (b.innings_number ?? 0));
-      const latest = played[played.length - 1];
-      const score = latest
-        ? `${latest.total_runs ?? 0}/${latest.total_wickets ?? 0} (${getOversDisplay(latest.total_balls)} ov)`
-        : '';
-
-      const live = match?.status === 'live' || match?.status === 'innings_break';
+      const live = isLiveMatch(match);
       const done = match?.status === 'completed';
+      const scores = matchScorecards(match, innings, teamsMap);
+
       const outcome = live
-        ? `Live${score ? ` · ${score}` : ''}`
+        ? match?.status === 'innings_break'
+          ? 'Innings break'
+          : 'Live now'
         : done
           ? match?.result || 'Completed'
           : tm.winner_team_id
@@ -42,55 +40,81 @@ export default function PublicFixtures({ tournamentMatches = [], matches = [], i
       return {
         id: tm.id,
         label: tm.stage_label || `Round ${tm.round ?? 1}`,
-        team1: teamsMap[tm.team1_id]?.name || 'TBD',
-        team2: teamsMap[tm.team2_id]?.name || 'TBD',
+        team1: teamsMap[tm.team1_id],
+        team2: teamsMap[tm.team2_id],
+        scores,
         outcome,
         live,
+        done,
+        winnerId: match?.winner_id || tm.winner_team_id || '',
+        date: match?.date || '',
+        venue: match?.venue || '',
         href,
       };
     });
 
   if (rows.length === 0) return null;
 
-  const rowClass = 'px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1';
-  const body = (r) => (
-    <>
-      <span className="text-[10px] uppercase tracking-wide text-slate-500 w-24 shrink-0">
-        {r.label}
-      </span>
-      <span className="text-sm text-white flex-1 min-w-0 truncate">
-        {r.team1} <span className="text-slate-500">v</span> {r.team2}
-      </span>
-      <span
-        className={`text-[11px] shrink-0 ${r.live ? 'text-rose-400 font-semibold' : 'text-slate-400'}`}
-      >
-        {r.outcome}
-      </span>
-      {r.href && <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />}
-    </>
+  // Live matches are shown in the live card at the top of the page.
+  const upcoming = rows.filter((r) => !r.live && !r.done);
+  const results = rows.filter((r) => r.done).reverse();
+
+  const Row = ({ r }) => (
+    <Link to={r.href} className="block px-4 py-3 hover:bg-slate-700/30 transition-colors">
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] uppercase tracking-wide text-slate-500 shrink-0">{r.label}</span>
+        <span className="text-[11px] text-slate-500 truncate">
+          {[r.date, r.venue].filter(Boolean).join(' · ')}
+        </span>
+        <ChevronRight className="w-4 h-4 text-slate-500 shrink-0 ml-auto" />
+      </div>
+      <div className="mt-1.5 space-y-1">
+        {[r.team1, r.team2].map((team, idx) => {
+          const score = r.scores.find((s) => s.teamId === team?.id);
+          const won = r.done && !!r.winnerId && r.winnerId === team?.id;
+          return (
+            <div key={idx} className="flex items-center gap-2 min-w-0">
+              <TeamBadge team={team} />
+              <span className={`text-sm truncate flex-1 ${won ? 'text-white font-semibold' : 'text-slate-200'}`}>
+                {team?.name || 'TBD'}
+              </span>
+              {score && (
+                <span className="text-sm font-semibold text-white tabular-nums shrink-0">
+                  {score.score}
+                  <span className="ml-1 text-[10px] font-normal text-slate-400">({score.overs})</span>
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {r.outcome && (
+        <div className={`mt-1.5 text-[11px] ${r.done ? 'text-emerald-400 font-medium' : 'text-slate-400'}`}>
+          {r.outcome}
+        </div>
+      )}
+    </Link>
   );
 
+  const Section = ({ title, note, list }) =>
+    list.length === 0 ? null : (
+      <div className="rounded-2xl border border-slate-700/50 bg-slate-800/50 overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-700/50 flex items-baseline gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-white">{title}</span>
+          {note && <span className="text-[10px] text-slate-500 ml-auto">{note}</span>}
+        </div>
+        <div className="divide-y divide-slate-700/30">
+          {list.map((r) => (
+            <Row key={r.id} r={r} />
+          ))}
+        </div>
+      </div>
+    );
+
   return (
-    <div className="rounded-2xl border border-slate-700/50 bg-slate-800/50 overflow-hidden">
-      <div className="px-4 py-3 border-b border-slate-700/50 flex items-baseline gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-white">
-          Fixtures &amp; results
-        </span>
-        <span className="text-[10px] text-slate-500 ml-auto">Tap a match for its scorecard</span>
-      </div>
-      <div className="divide-y divide-slate-700/30">
-        {rows.map((r) =>
-          r.href ? (
-            <Link key={r.id} to={r.href} className={`${rowClass} hover:bg-slate-700/30 transition-colors`}>
-              {body(r)}
-            </Link>
-          ) : (
-            <div key={r.id} className={rowClass}>
-              {body(r)}
-            </div>
-          )
-        )}
-      </div>
+    <div className="space-y-5">
+      <Section title="Upcoming matches" note={`${upcoming.length} to be played`} list={upcoming} />
+      <Section title="Results & scorecards" note="Tap a match for its scorecard" list={results} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Loader2, Trophy, Lock } from 'lucide-react';
@@ -6,10 +7,21 @@ import { buildTournamentStats } from '@/lib/tournamentStats';
 import StatTile from '@/components/tournament/stats/StatTile';
 import PublicFixtures from '@/components/share/PublicFixtures';
 import PublicStandings from '@/components/share/PublicStandings';
+import PublicLiveMatchCard from '@/components/share/PublicLiveMatchCard';
+import TopPerformerCards from '@/components/share/TopPerformerCards';
+import PublicTeams from '@/components/share/PublicTeams';
 import RoadToFinal from '@/components/tournament/RoadToFinal';
 import { deriveTournamentView } from '@/lib/tournamentView';
+import { isLiveMatch } from '@/lib/publicMatchSummary';
 import PagePdfButton from '@/components/PagePdfButton';
 import { Flag, TrendingUp, Target, Timer, Flame, Zap, Award, Crosshair, RefreshCw } from 'lucide-react';
+
+const FORMAT_LABEL = {
+  knockout: 'Knockout',
+  league_knockout: 'League + Knockout',
+  league_playoffs: 'League + Playoffs',
+  league_qualifiers: 'League + Qualifiers',
+};
 
 const LOGO = 'https://media.base44.com/images/public/69cd6e7dda99287bd2ab65f2/c49e9414c_CrickTrackLogo.png';
 
@@ -190,17 +202,65 @@ export default function SharedTournament() {
     teamsMap,
   });
 
+  // Matches being played right now, paired with their fixture for the stage label.
+  const liveFixtures = (data.tournamentMatches || [])
+    .map((tm) => ({ fixture: tm, match: matchesMap[tm.match_id] }))
+    .filter((x) => x.match && isLiveMatch(x.match));
+
+  const champion = data.tournament.champion_team_id
+    ? teamsMap[data.tournament.champion_team_id]?.name
+    : '';
+
   return (
     <Shell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">{data.tournament.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-bold text-white min-w-0">{data.tournament.name}</h1>
+          <Link
+            to="/PublicTournaments"
+            className="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:text-white"
+          >
+            Browse tournaments
+          </Link>
+        </div>
         <p className="text-sm text-slate-400 mt-1">
+          {FORMAT_LABEL[data.tournament.format] || 'Knockout'} · {data.teams?.length || 0} teams
+          <span className="mx-1.5 text-slate-600">·</span>
           {overview.matches} completed {overview.matches === 1 ? 'match' : 'matches'}
-          {overview.live_matches > 0 ? ` · ${overview.live_matches} in progress` : ''}
+          {liveFixtures.length > 0 ? ` · ${liveFixtures.length} in progress` : ''}
         </p>
+        {champion && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 px-2 py-1 text-xs font-semibold text-amber-300">
+            <Trophy className="w-3.5 h-3.5" />
+            Champion: {champion}
+          </p>
+        )}
         <p className="text-[11px] text-slate-500 mt-1">
           Updates automatically while matches are in play · view only
         </p>
+      </div>
+
+      {liveFixtures.length > 0 && (
+        <div className="space-y-3 mb-5">
+          {liveFixtures.map(({ fixture, match }) => (
+            <PublicLiveMatchCard
+              key={match.id}
+              fixture={fixture}
+              match={match}
+              innings={data.innings || []}
+              teamsMap={teamsMap}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="mb-5">
+        <TopPerformerCards
+          batting={batting}
+          bowling={bowling}
+          fielding={fielding}
+          mvp={stats.mvp || []}
+        />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -227,6 +287,7 @@ export default function SharedTournament() {
       </div>
 
       <div className="space-y-5">
+        <PublicTeams teams={stats.teams || []} />
         <PublicFixtures
           tournamentMatches={data.tournamentMatches || []}
           matches={data.matches || []}
