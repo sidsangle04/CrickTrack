@@ -7,7 +7,7 @@ import { Search, Loader2, Users, ChevronRight, ArrowLeftRight, Plus, Pencil, Tra
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useGroundShape } from '@/lib/GroundShapeContext';
 import PlayerFormModal from '@/components/players/PlayerFormModal';
-import { normPlayerName } from '@/lib/playerLookup';
+import { groupPlayersByIdentity, loadPlayersWithUids } from '@/lib/playerIdentity';
 
 const ROLES = [
   { key: 'all', label: 'All Roles' },
@@ -31,7 +31,7 @@ export default function Players() {
 
   const { data: allPlayers = [], isLoading } = useQuery({
     queryKey: ['all-players-analytics'],
-    queryFn: () => base44.entities.Player.list(),
+    queryFn: loadPlayersWithUids,
   });
   const { data: teams = [] } = useQuery({
     queryKey: ['teams-analytics'],
@@ -74,23 +74,12 @@ export default function Players() {
     return m;
   }, [batterInnings, bowlerInnings, modeMatchIds]);
 
-  // A player in a tournament squad has its own record per squad, so the same
-  // person can exist several times in the table. The directory lists people,
-  // not records: one card per name, with every record's stats added up.
+  // The directory lists people, not records: one card per stable player ID,
+  // with every record's stats added up. Two people with the same name but
+  // different IDs keep their own card.
   const people = useMemo(() => {
-    const groups = new Map();
-    modePlayers.forEach(p => {
-      const key = normPlayerName(p.name) || p.id;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(p);
-    });
-    return [...groups.values()].map(group => {
-      const rep =
-        group.find(p => p.team_id && teamsMap[p.team_id]) ||
-        group.find(p => p.team_id) ||
-        group[0];
-      const ids = group.map(p => p.id);
-      const stats = ids.reduce(
+    return groupPlayersByIdentity(modePlayers, teamsMap).map(person => {
+      const stats = person.ids.reduce(
         (a, id) => {
           const s = statsByPlayer[id];
           if (s) {
@@ -102,14 +91,14 @@ export default function Players() {
         { runs: 0, wickets: 0 }
       );
       return {
-        key: normPlayerName(rep.name) || rep.id,
-        rep,
-        ids,
+        key: person.uid,
+        rep: person.rep,
+        ids: person.ids,
         stats,
-        name: rep.name,
-        team_id: rep.team_id,
-        role: rep.role,
-        photo_url: group.find(p => p.photo_url)?.photo_url || '',
+        name: person.name,
+        team_id: person.team_id,
+        role: person.role,
+        photo_url: person.photo_url,
       };
     });
   }, [modePlayers, teamsMap, statsByPlayer]);

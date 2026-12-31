@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { findPlayerByName, normPlayerName } from '@/lib/playerLookup';
+import { uidForNamedPlayer } from '@/lib/playerIdentity';
 import { ArrowLeftRight, Plus, Trophy, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AddTeamModal from '@/components/tournament/AddTeamModal';
@@ -148,13 +149,15 @@ export default function AuctionResults({ teams, players, settings, tournament })
         is_extra: true
       });
     } else {
+      const directory = await base44.entities.Player.list();
       const player = await base44.entities.Player.create({
         name,
         role,
         team_id: teamId,
         ground_mode: mode,
         tournament_id: tournament?.id || '',
-        is_extra: true
+        is_extra: true,
+        player_uid: uidForNamedPlayer({ name, mode, players: directory })
       });
       linkedId = player.id;
       photo = photo || player.photo_url || '';

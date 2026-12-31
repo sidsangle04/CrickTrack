@@ -1,13 +1,7 @@
 import { base44 } from '@/api/base44Client';
+import { newPlayerUid, normPlayerName } from '@/lib/playerIdentity';
 
-// A bracketed nickname is not a different person: "Nikhil Choughule (Tinku)"
-// and "Nikhil Choughule" match.
-export const normPlayerName = (name) =>
-  (name || '')
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+export { normPlayerName };
 
 // Finds an existing player record for a name so the same person is never
 // registered twice. A record already in the team wins, then one that belongs to
@@ -49,7 +43,15 @@ export async function ensurePlayerProfile({
   if (!clean) return null;
 
   const existing = await findPlayerByName({ name: clean, mode });
-  if (existing) return existing;
+  if (existing) {
+    // An older profile without a stable ID gets one now, so its stats stay attached.
+    if (!existing.player_uid) {
+      const player_uid = newPlayerUid();
+      await base44.entities.Player.update(existing.id, { player_uid });
+      return { ...existing, player_uid };
+    }
+    return existing;
+  }
 
   return await base44.entities.Player.create({
     name: clean,
@@ -58,6 +60,7 @@ export async function ensurePlayerProfile({
     tournament_id: tournamentId || '',
     photo_url: photo_url || '',
     batting_style: batting_style || 'right_hand',
-    bowling_style: bowling_style || 'none'
+    bowling_style: bowling_style || 'none',
+    player_uid: newPlayerUid()
   });
 }

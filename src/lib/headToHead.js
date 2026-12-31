@@ -2,6 +2,10 @@
 // Builds the direct batter-vs-bowler record from ball-by-ball deliveries and
 // each player's output in the matches they both appeared in.
 //
+// Each player is passed as a person with an `ids` list — every record that
+// shares their stable player ID — so a person held in several records still
+// counts as one player.
+//
 // Bowling is credited from the scorecard (BatterInnings.dismissed_by_bowler_id)
 // as well as from tagged deliveries, so a wicket still counts when the match
 // was scored without ball-by-ball tagging.
@@ -15,9 +19,15 @@ const concededOn = (d) =>
 
 const matchIdsOf = (items) => new Set(items.map((i) => i.match_id));
 
+// Every record id that belongs to one player identity.
+const idsOf = (player) => {
+  if (Array.isArray(player?.ids) && player.ids.length) return new Set(player.ids);
+  return new Set(player?.id ? [player.id] : []);
+};
+
 // One batter's record against one specific bowler.
-function againstBowler(batterId, bowlerId, deliveries, batterInnings) {
-  const d = deliveries.filter((x) => x.bowler_id === bowlerId && x.striker_id === batterId);
+function againstBowler(batterIds, bowlerIds, deliveries, batterInnings) {
+  const d = deliveries.filter((x) => bowlerIds.has(x.bowler_id) && batterIds.has(x.striker_id));
   const balls = d.filter((x) => !x.is_wide).length;
   const legalBalls = d.filter((x) => x.is_legal_delivery !== false).length;
   const runs = d.reduce((s, x) => s + (x.runs_bat || 0), 0);
@@ -30,12 +40,12 @@ function againstBowler(batterId, bowlerId, deliveries, batterInnings) {
   // the innings was scored without delivery tagging.
   const card = batterInnings.filter(
     (b) =>
-      b.player_id === batterId &&
-      b.dismissed_by_bowler_id === bowlerId &&
+      batterIds.has(b.player_id) &&
+      bowlerIds.has(b.dismissed_by_bowler_id) &&
       BOWLER_CREDITED.includes(b.dismissal_type)
   );
   const fromBall = d.filter(
-    (x) => x.is_wicket && x.player_out_id === batterId && BOWLER_CREDITED.includes(x.wicket_type)
+    (x) => x.is_wicket && batterIds.has(x.player_out_id) && BOWLER_CREDITED.includes(x.wicket_type)
   );
   const outs = card.length > 0 ? card : fromBall;
 
@@ -61,9 +71,9 @@ function againstBowler(batterId, bowlerId, deliveries, batterInnings) {
 }
 
 // A player's runs and wickets across a given set of matches.
-function inMatches(playerId, matchIds, batterInnings, bowlerInnings) {
-  const bat = batterInnings.filter((b) => b.player_id === playerId && matchIds.has(b.match_id));
-  const bowl = bowlerInnings.filter((b) => b.player_id === playerId && matchIds.has(b.match_id));
+function inMatches(playerIds, matchIds, batterInnings, bowlerInnings) {
+  const bat = batterInnings.filter((b) => playerIds.has(b.player_id) && matchIds.has(b.match_id));
+  const bowl = bowlerInnings.filter((b) => playerIds.has(b.player_id) && matchIds.has(b.match_id));
 
   const runs = bat.reduce((s, b) => s + (b.runs || 0), 0);
   const balls = bat.reduce((s, b) => s + (b.balls_faced || 0), 0);
@@ -82,6 +92,9 @@ function inMatches(playerId, matchIds, batterInnings, bowlerInnings) {
 }
 
 export function buildHeadToHead({ playerA, playerB, deliveries, batterInnings, bowlerInnings, matches }) {
+  const idsA = idsOf(playerA);
+  const idsB = idsOf(playerB);
+
   // Who appeared in which match: playing XI, or an innings record for that game
   const appearances = new Map();
   const note = (matchId, playerId) => {
@@ -91,30 +104,30 @@ export function buildHeadToHead({ playerA, playerB, deliveries, batterInnings, b
   batterInnings.forEach((b) => note(b.match_id, b.player_id));
   bowlerInnings.forEach((b) => note(b.match_id, b.player_id));
 
-  const played = (m, playerId) =>
-    (m.team1_playing_xi || []).includes(playerId) ||
-    (m.team2_playing_xi || []).includes(playerId) ||
-    appearances.get(m.id)?.has(playerId) === true;
+  const played = (m, ids) =>
+    (m.team1_playing_xi || []).some((id) => ids.has(id)) ||
+    (m.team2_playing_xi || []).some((id) => ids.has(id)) ||
+    [...ids].some((id) => appearances.get(m.id)?.has(id) === true);
 
-  const shared = matches.filter((m) => played(m, playerA.id) && played(m, playerB.id));
+  const shared = matches.filter((m) => played(m, idsA) && played(m, idsB));
   // Match records key on `id` — `match_id` only exists on innings and deliveries
   const sharedIds = new Set(shared.map((m) => m.id));
   const sharedDeliveries = deliveries.filter((d) => sharedIds.has(d.match_id));
   const sharedInnings = batterInnings.filter((b) => sharedIds.has(b.match_id));
 
   // aVsB: player A with the bat against player B's bowling
-  const aVsB = againstBowler(playerA.id, playerB.id, sharedDeliveries, sharedInnings);
-  const bVsA = againstBowler(playerB.id, playerA.id, sharedDeliveries, sharedInnings);
+  const aVsB = againstBowler(idsA, idsB, sharedDeliveries, sharedInnings);
+  const bVsA = againstBowler(idsB, idsA, sharedDeliveries, sharedInnings);
 
   const duelDeliveries = sharedDeliveries.filter(
     (d) =>
-      (d.striker_id === playerA.id && d.bowler_id === playerB.id) ||
-      (d.striker_id === playerB.id && d.bowler_id === playerA.id)
+      (idsA.has(d.striker_id) && idsB.has(d.bowler_id)) ||
+      (idsB.has(d.striker_id) && idsA.has(d.bowler_id))
   );
   const duelDismissals = sharedInnings.filter(
     (b) =>
-      (b.player_id === playerA.id && b.dismissed_by_bowler_id === playerB.id) ||
-      (b.player_id === playerB.id && b.dismissed_by_bowler_id === playerA.id)
+      (idsA.has(b.player_id) && idsB.has(b.dismissed_by_bowler_id)) ||
+      (idsB.has(b.player_id) && idsA.has(b.dismissed_by_bowler_id))
   );
 
   const pointsA = aVsB.batPoints + bVsA.bowlPoints;
@@ -136,7 +149,7 @@ export function buildHeadToHead({ playerA, playerB, deliveries, batterInnings, b
     duelShareA,
     // A gap of five points or less means neither player holds a real upper hand
     duelEven: Math.abs(duelShareA - 50) <= 5,
-    sharedA: inMatches(playerA.id, sharedIds, batterInnings, bowlerInnings),
-    sharedB: inMatches(playerB.id, sharedIds, batterInnings, bowlerInnings),
+    sharedA: inMatches(idsA, sharedIds, batterInnings, bowlerInnings),
+    sharedB: inMatches(idsB, sharedIds, batterInnings, bowlerInnings),
   };
 }

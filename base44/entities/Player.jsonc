@@ -77,6 +77,10 @@
       "type": "string",
       "default": "",
       "description": "Set when the player joined through one tournament's auction \u2014 the record still counts in the main stats"
+    },
+    "player_uid": {
+      "type": "string",
+      "description": "Stable player identity shared by every record of the same person. Two people with the same name have different values."
     }
   },
   "required": [

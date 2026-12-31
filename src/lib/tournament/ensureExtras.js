@@ -1,4 +1,5 @@
 import { base44 } from '@/api/base44Client';
+import { uidForNamedPlayer } from '@/lib/playerIdentity';
 
 // Every backup (extra) player of an auction needs a squad profile the signed-in
 // user can actually see. A profile saved under another account is invisible
@@ -53,7 +54,12 @@ export async function ensureExtraProfiles(tournament) {
       team_id: auctionTeam.team_id,
       ground_mode: tournament.ground_mode || 'turf',
       tournament_id: tournament.id,
-      is_extra: true
+      is_extra: true,
+      player_uid: uidForNamedPlayer({
+        name: extra.name,
+        mode: tournament.ground_mode || 'turf',
+        players
+      })
     });
     await base44.entities.AuctionPlayer.update(extra.id, { player_id: player.id });
     created.push(player);

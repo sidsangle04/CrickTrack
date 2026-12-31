@@ -1,5 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { findPlayerByName } from '@/lib/playerLookup';
+import { newPlayerUid } from '@/lib/playerIdentity';
 
 // Swaps one squad member for another after the auction. Both sides are kept in
 // step: the auction record (so team sheets and purses stay right) and the
@@ -67,6 +68,7 @@ export default async function swapSquadPlayer({ tournamentId, mode, team, outgoi
           batting_style: incoming?.batting_style || 'right_hand',
           bowling_style: incoming?.bowling_style || 'none',
           is_wicket_keeper: incoming?.role === 'wicket_keeper',
+          player_uid: newPlayerUid(),
           ...teamFields
         });
   }

@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import { reconstructInningsDeliveries } from "./playCricketReconstruct";
 import { ensureVenue } from "./ensureVenue";
 import { findTeamPlayer } from "./playerAlias";
+import { uidForNamedPlayer } from "./playerIdentity";
 
 export async function writeImportedMatch(data, mode, addLog = () => {}) {
   addLog("🔍 Looking up teams...");
@@ -34,7 +35,7 @@ export async function writeImportedMatch(data, mode, addLog = () => {}) {
     if (!name) return null;
     const existing = findTeamPlayer(allPlayers, name, team);
     if (existing) return existing;
-    return await base44.entities.Player.create({ name, team_id: team.id, role: "all_rounder", ground_mode: mode });
+    return await base44.entities.Player.create({ name, team_id: team.id, role: "all_rounder", ground_mode: mode, player_uid: uidForNamedPlayer({ name, mode, players: allPlayers }) });
   };
 
   const team1Players = {};

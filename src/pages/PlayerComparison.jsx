@@ -12,9 +12,22 @@ import CareerTotals from '@/components/compare/CareerTotals';
 import HeadToHeadSection from '@/components/compare/HeadToHeadSection';
 import HeadToHeadVerdict from '@/components/compare/HeadToHeadVerdict';
 import { buildHeadToHead } from '@/lib/headToHead';
+import { groupPlayersByIdentity, loadPlayersWithUids } from '@/lib/playerIdentity';
 
 // Dismissal types credited to the bowler (run outs / retirements don't count)
 const BOWLER_CREDITED = ['bowled', 'caught', 'lbw', 'stumped', 'hit_wicket'];
+
+// A batter or bowler has one scorecard row per innings, so a duplicated row
+// (an innings saved twice) is counted once.
+const uniqueRows = (rows) => {
+  const seen = new Set();
+  return rows.filter((r) => {
+    const key = `${r.innings_id || r.id}|${r.player_id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
 
 export default function PlayerComparison() {
   const [playerAId, setPlayerAId] = useState('');
@@ -23,7 +36,7 @@ export default function PlayerComparison() {
 
   const { data: allPlayers = [], isLoading: playersLoading } = useQuery({
     queryKey: ['all-players'],
-    queryFn: () => base44.entities.Player.list()
+    queryFn: loadPlayersWithUids
   });
 
   const { data: allDeliveries = [] } = useQuery({
@@ -83,8 +96,15 @@ export default function PlayerComparison() {
     [allBowlerInnings, modeMatchIds]
   );
 
-  const playerA = modePlayers.find(p => p.id === playerAId);
-  const playerB = modePlayers.find(p => p.id === playerBId);
+  // One entry per player identity: records sharing a player ID are combined,
+  // while two people with the same name but different IDs stay separate.
+  const people = useMemo(
+    () => groupPlayersByIdentity(modePlayers, teamsMap),
+    [modePlayers, teamsMap]
+  );
+
+  const playerA = people.find(p => p.id === playerAId);
+  const playerB = people.find(p => p.id === playerBId);
 
   // Match-up mode from the pair's roles:
   //  - exactly one pure bowler  -> batter vs bowler duel
@@ -136,10 +156,12 @@ export default function PlayerComparison() {
   const h2h = useMemo(() => {
     if (matchup?.type !== 'duel') return null;
     const { batter, bowler } = matchup;
-    const d = modeDeliveries.filter(x => x.striker_id === batter.id && x.bowler_id === bowler.id);
+    const batterIds = new Set(batter.ids || []);
+    const bowlerIds = new Set(bowler.ids || []);
+    const d = modeDeliveries.filter(x => batterIds.has(x.striker_id) && bowlerIds.has(x.bowler_id));
     // Wickets can also come from the scorecard when the innings has no ball tags
     const card = modeBatterInnings.filter(b =>
-      b.player_id === batter.id && b.dismissed_by_bowler_id === bowler.id &&
+      batterIds.has(b.player_id) && bowlerIds.has(b.dismissed_by_bowler_id) &&
       BOWLER_CREDITED.includes(b.dismissal_type));
     if (d.length === 0 && card.length === 0) return { empty: true };
 
@@ -152,7 +174,7 @@ export default function PlayerComparison() {
     const fours = d.filter(x => (x.runs_bat || 0) === 4).length;
     const sixes = d.filter(x => (x.runs_bat || 0) === 6).length;
     const wkts = d.length
-      ? d.filter(x => x.is_wicket && x.player_out_id === batter.id && BOWLER_CREDITED.includes(x.wicket_type))
+      ? d.filter(x => x.is_wicket && batterIds.has(x.player_out_id) && BOWLER_CREDITED.includes(x.wicket_type))
       : card;
     const matches = new Set([...d.map(x => x.match_id), ...card.map(b => b.match_id)]).size;
 
@@ -173,12 +195,13 @@ export default function PlayerComparison() {
       wickets: wkts.length, wicketTypes: wkts.map(x => x.wicket_type || x.dismissal_type),
       strikeRate, economy, boundaryPct, dotPct, batterShare, verdict
     };
-  }, [matchup, modeDeliveries]);
+  }, [matchup, modeDeliveries, modeBatterInnings]);
 
   // ---- Career stats for same-type comparisons ----
-  const getCareer = (playerId) => {
-    const batting = modeBatterInnings.filter(b => b.player_id === playerId);
-    const bowling = modeBowlerInnings.filter(b => b.player_id === playerId);
+  const getCareer = (person) => {
+    const ids = new Set(person?.ids || []);
+    const batting = uniqueRows(modeBatterInnings.filter(b => ids.has(b.player_id)));
+    const bowling = uniqueRows(modeBowlerInnings.filter(b => ids.has(b.player_id)));
 
     const batRuns = batting.reduce((s, b) => s + (b.runs || 0), 0);
     const batBalls = batting.reduce((s, b) => s + (b.balls_faced || 0), 0);
@@ -219,8 +242,8 @@ export default function PlayerComparison() {
     };
   };
 
-  const careerA = useMemo(() => (playerA ? getCareer(playerA.id) : null), [playerA, modeBatterInnings, modeBowlerInnings]);
-  const careerB = useMemo(() => (playerB ? getCareer(playerB.id) : null), [playerB, modeBatterInnings, modeBowlerInnings]);
+  const careerA = useMemo(() => (playerA ? getCareer(playerA) : null), [playerA, modeBatterInnings, modeBowlerInnings]);
+  const careerB = useMemo(() => (playerB ? getCareer(playerB) : null), [playerB, modeBatterInnings, modeBowlerInnings]);
 
   const modeLabel = mode === 'circular' ? 'Standard' : 'TURF';
 
@@ -251,7 +274,7 @@ export default function PlayerComparison() {
           <PlayerSearchSelect
             value={playerAId}
             onChange={setPlayerAId}
-            players={modePlayers.filter(p => p.id !== playerBId && !p.tournament_id)}
+            players={people.filter(p => p.id !== playerBId)}
             teamsMap={teamsMap}
             placeholder="Search a player..."
             accentClass="border-emerald-500/40 hover:border-emerald-500/70"
@@ -265,7 +288,7 @@ export default function PlayerComparison() {
           <PlayerSearchSelect
             value={playerBId}
             onChange={setPlayerBId}
-            players={modePlayers.filter(p => p.id !== playerAId)}
+            players={people.filter(p => p.id !== playerAId)}
             teamsMap={teamsMap}
             placeholder="Search a player..."
             accentClass="border-rose-500/40 hover:border-rose-500/70"
@@ -289,12 +312,12 @@ export default function PlayerComparison() {
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 text-center">
               <div className="text-lg font-bold text-emerald-400">{playerA.name}</div>
-              <div className="text-xs text-slate-400">{teamsMap[playerA.team_id]?.name || 'Unknown Team'}</div>
+              <div className="text-xs text-slate-400">{playerA.team?.name || teamsMap[playerA.team_id]?.name || 'No team'}</div>
               <div className="text-xs text-slate-500 mt-1 capitalize">{playerA.role?.replace('_', ' ')}</div>
             </div>
             <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 text-center">
               <div className="text-lg font-bold text-rose-400">{playerB.name}</div>
-              <div className="text-xs text-slate-400">{teamsMap[playerB.team_id]?.name || 'Unknown Team'}</div>
+              <div className="text-xs text-slate-400">{playerB.team?.name || teamsMap[playerB.team_id]?.name || 'No team'}</div>
               <div className="text-xs text-slate-500 mt-1 capitalize">{playerB.role?.replace('_', ' ')}</div>
             </div>
           </div>

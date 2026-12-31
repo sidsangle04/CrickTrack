@@ -1,6 +1,7 @@
 import { base44 } from '@/api/base44Client';
 import { generateTournamentFixtures } from '@/lib/bracket';
 import { normPlayerName } from '@/lib/playerLookup';
+import { uidForNamedPlayer } from '@/lib/playerIdentity';
 import { shortNameFor } from '@/lib/tournament/teamRecord';
 
 // A team added by hand after (or instead of) the auction. It lives inside this
@@ -42,6 +43,7 @@ export default async function addTournamentTeam({
       bowling_style: p.bowling_style || 'none',
       is_wicket_keeper: !!p.is_wicket_keeper || p.role === 'wicket_keeper',
       jersey_number: p.jersey_number,
+      player_uid: p.player_uid || '',
       auctionPlayerId: ''
     })),
     ...unsoldPlayers.map((p) => ({
@@ -63,12 +65,16 @@ export default async function addTournamentTeam({
 
   let playerIds = [];
   if (squad.length) {
+    // A player already registered in the Players section keeps their identity;
+    // a new name gets an ID of its own.
+    const directory = await base44.entities.Player.list();
     const created = await base44.entities.Player.bulkCreate(
-      squad.map(({ auctionPlayerId, ...p }) => ({
+      squad.map(({ auctionPlayerId, player_uid, ...p }) => ({
         ...p,
         team_id: team.id,
         ground_mode: mode,
-        tournament_id: tournament.id
+        tournament_id: tournament.id,
+        player_uid: player_uid || uidForNamedPlayer({ name: p.name, mode, players: directory })
       }))
     );
     playerIds = (created || []).map((p) => p.id);

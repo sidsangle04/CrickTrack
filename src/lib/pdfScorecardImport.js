@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { oversToBalls } from "./pdfScorecardNormalize";
 import { ensureVenue } from "./ensureVenue";
 import { findTeamPlayer } from "./playerAlias";
+import { uidForNamedPlayer } from "./playerIdentity";
 
 const chunk = (list, size) => {
   const out = [];
@@ -79,6 +80,7 @@ export async function writePdfScorecardMatch(plan, mode, addLog = () => {}) {
       team_id: teamId,
       role: "all_rounder",
       ground_mode: mode,
+      player_uid: uidForNamedPlayer({ name, mode, players: modePlayers }),
     });
     modePlayers.push(created);
     playerId[side][name] = created.id;

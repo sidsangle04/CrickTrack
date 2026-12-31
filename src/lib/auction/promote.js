@@ -1,5 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { normPlayerName } from '@/lib/playerLookup';
+import { uidForNamedPlayer } from '@/lib/playerIdentity';
 
 // When the auction closes, the squads become the tournament's real teams:
 // every auction team is backed by a Team record for that tournament, and every
@@ -113,6 +114,9 @@ export default async function promoteAuctionSquads({ tournamentId, auctionTeams,
     if (teamless.length) await base44.entities.Player.bulkUpdate(teamless);
 
     if (toCreate.length) {
+      // A player already in the Players section keeps their identity, so their
+      // career record stays in one place; a brand-new name gets a new ID.
+      const directory = await base44.entities.Player.list();
       const createdPlayers = await base44.entities.Player.bulkCreate(
         toCreate.map((p) => ({
           name: p.name,
@@ -123,7 +127,8 @@ export default async function promoteAuctionSquads({ tournamentId, auctionTeams,
           role: p.primary_role || 'batsman',
           batting_style: p.batting_style || 'right_hand',
           bowling_style: p.bowling_style || 'none',
-          is_wicket_keeper: p.primary_role === 'wicket_keeper'
+          is_wicket_keeper: p.primary_role === 'wicket_keeper',
+          player_uid: uidForNamedPlayer({ name: p.name, mode, players: directory })
         }))
       );
       createdPlayers.forEach((created, i) => {

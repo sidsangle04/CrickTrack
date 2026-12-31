@@ -21,6 +21,7 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { useGroundShape } from '@/lib/GroundShapeContext';
 import PlayerNameInput from '@/components/players/PlayerNameInput';
+import { newPlayerUid } from '@/lib/playerIdentity';
 
 export default function TeamManagement() {
   const queryClient = useQueryClient();
@@ -31,6 +32,8 @@ export default function TeamManagement() {
   const [showPlayerModal, setShowPlayerModal] = useState(false);
   const [editingTeam, setEditingTeam] = useState(null);
   const [editingPlayer, setEditingPlayer] = useState(null);
+  // Stable ID of the existing player picked from the name suggestions.
+  const [pickedUid, setPickedUid] = useState('');
 
   const [teamForm, setTeamForm] = useState({
     name: '',
@@ -120,6 +123,7 @@ export default function TeamManagement() {
   };
 
   const resetPlayerForm = () => {
+    setPickedUid('');
     setPlayerForm({
       name: '',
       jersey_number: '',
@@ -151,13 +155,16 @@ export default function TeamManagement() {
     if (editingPlayer) {
       updatePlayerMutation.mutate({ id: editingPlayer.id, data });
     } else {
-      createPlayerMutation.mutate(data);
+      // Picked from the suggestions = that existing player, so the record joins
+      // their ID. A freely typed name is a new player with an ID of their own.
+      createPlayerMutation.mutate({ ...data, player_uid: pickedUid || newPlayerUid() });
     }
   };
 
   // A suggested name is an existing player — copy their known details across.
   const pickExistingPlayer = (player) => {
     if (editingPlayer) return;
+    setPickedUid(player.player_uid || '');
     setPlayerForm((f) => ({
       ...f,
       name: player.name,
@@ -288,7 +295,10 @@ export default function TeamManagement() {
                 <Label>Name</Label>
                 <PlayerNameInput
                   value={playerForm.name}
-                  onChange={(name) => setPlayerForm({...playerForm, name})}
+                  onChange={(name) => {
+                    setPickedUid('');
+                    setPlayerForm({...playerForm, name});
+                  }}
                   onPick={pickExistingPlayer}
                   mode={mode}
                   className="bg-slate-800 border-slate-700"

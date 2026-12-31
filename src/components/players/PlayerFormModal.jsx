@@ -20,6 +20,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { BOWLING_LABELS, PlayerAvatar, ROLE_LABELS } from '@/components/auction/Shared';
+import { newPlayerUid } from '@/lib/playerIdentity';
 
 const EMPTY = {
   name: '',
@@ -110,7 +111,9 @@ export default function PlayerFormModal({
       if (player) {
         await base44.entities.Player.update(player.id, payload);
       } else {
-        await base44.entities.Player.create({ ...payload, ground_mode: mode });
+        // A player added here gets a fresh identity of their own, so two people
+        // sharing a name are still two separate players.
+        await base44.entities.Player.create({ ...payload, ground_mode: mode, player_uid: newPlayerUid() });
       }
 
       queryClient.invalidateQueries({ queryKey: ['players'] });

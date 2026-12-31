@@ -14,6 +14,7 @@ import PlayerPicker from '@/components/players/PlayerPicker';
 import ReplacePlayerDialog from '@/components/squad/ReplacePlayerDialog';
 import swapSquadPlayer from '@/lib/squadSwap';
 import { normPlayerName } from '@/lib/playerLookup';
+import { newPlayerUid } from '@/lib/playerIdentity';
 
 // The players in one tournament team — and the place to pull more in from the
 // Players section.
@@ -121,7 +122,8 @@ export default function TeamSquadDialog({ team, tournament, open, onOpenChange }
           is_wicket_keeper: !!p.is_wicket_keeper || p.role === 'wicket_keeper',
           team_id: team.id,
           ground_mode: mode,
-          tournament_id: tournament?.id || ''
+          tournament_id: tournament?.id || '',
+          player_uid: p.player_uid || newPlayerUid()
         };
         if (p.jersey_number != null) record.jersey_number = p.jersey_number;
         return record;

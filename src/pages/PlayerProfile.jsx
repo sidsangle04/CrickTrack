@@ -10,7 +10,7 @@ import ProfileHeader from '@/components/profile/ProfileHeader';
 import OverviewTab from '@/components/profile/OverviewTab';
 import BattingTab from '@/components/profile/BattingTab';
 import BowlingTab from '@/components/profile/BowlingTab';
-import { normPlayerName } from '@/lib/playerLookup';
+import { loadPlayersWithUids } from '@/lib/playerIdentity';
 
 export default function PlayerProfile() {
   const { mode, groundShape } = useGroundShape();
@@ -27,16 +27,16 @@ export default function PlayerProfile() {
   });
   const { data: allPlayers = [] } = useQuery({
     queryKey: ['all-players-analytics'],
-    queryFn: () => base44.entities.Player.list(),
+    queryFn: loadPlayersWithUids,
   });
   // One person can hold a record per tournament squad — their profile covers
-  // every record that shares their name.
+  // every record that shares their stable player ID.
   const personIds = useMemo(() => {
-    const key = normPlayerName(player?.name);
+    const uid = player?.player_uid || allPlayers.find(p => p.id === playerId)?.player_uid || '';
     const ids = new Set(playerId ? [playerId] : []);
-    if (key) allPlayers.forEach(p => { if (normPlayerName(p.name) === key) ids.add(p.id); });
+    if (uid) allPlayers.forEach(p => { if ((p.player_uid || p.id) === uid) ids.add(p.id); });
     return [...ids];
-  }, [player?.name, allPlayers, playerId]);
+  }, [player?.player_uid, allPlayers, playerId]);
   const personKey = personIds.join('|');
 
   const { data: matches = [] } = useQuery({
