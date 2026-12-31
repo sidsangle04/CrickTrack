@@ -138,6 +138,11 @@
       "default": false,
       "description": "Allow more than 11 batters (casual mode)"
     },
+    "last_man_standing": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, the last remaining batter bats alone (no new batter is sent in) and the innings ends when they are out or the overs run out; otherwise the innings is all out one wicket short of the batting side's players"
+    },
     "format": {
       "type": "string",
       "enum": [

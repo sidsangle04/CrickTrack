@@ -144,6 +144,7 @@ export default function WicketModal({
               </div>
               <ChevronRight className="w-5 h-5 text-slate-400" />
             </button>
+            {nonStriker && (
             <button
             onClick={() => handlePlayerOutSelect(nonStriker, 'non_striker')}
             className="w-full p-4 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-between">
@@ -154,6 +155,7 @@ export default function WicketModal({
               </div>
               <ChevronRight className="w-5 h-5 text-slate-400" />
             </button>
+            )}
           </div>
         }
 

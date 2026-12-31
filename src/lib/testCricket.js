@@ -6,13 +6,27 @@ export function isTestMatch(match) {
   return match?.format === 'test';
 }
 
-// Max wickets in an innings. Test: players_per_team - 1. Limited: 10.
-export function getMaxWickets(match) {
+// How many players the batting side has in this match: the picked XI when the
+// match carries one, otherwise the configured players per team.
+export function getBattingTeamSize(match, battingTeamId) {
+  const xi = battingTeamId
+    ? (battingTeamId === match?.team1_id ? match?.team1_playing_xi
+      : battingTeamId === match?.team2_id ? match?.team2_playing_xi : null)
+    : null;
+  if (Array.isArray(xi) && xi.length >= 2) return xi.length;
+  return match?.players_per_team || 11;
+}
+
+// Wickets at which an innings is all out: one short of the batting side's
+// players (8 players → 7 wickets), or all players when last man standing is on
+// (the last batter bats alone until out or the overs run out).
+export function getMaxWickets(match, battingTeamId) {
   if (isTestMatch(match)) {
     const ppt = match?.players_per_team || 11;
-    return Math.max(1, ppt - 1);
+    return Math.max(1, match?.last_man_standing ? ppt : ppt - 1);
   }
-  return 10;
+  const players = getBattingTeamSize(match, battingTeamId);
+  return Math.max(1, match?.last_man_standing ? players : players - 1);
 }
 
 export function getFirstBattingTeamId(match) {

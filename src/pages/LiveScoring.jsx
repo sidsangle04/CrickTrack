@@ -272,7 +272,7 @@ export default function LiveScoring() {
 
   const isTest = isTestMatch(match);
   const maxOvers = currentInnings?.is_super_over ? 1 : (isTest ? Infinity : (match?.overs_per_innings || 20));
-  const maxWickets = currentInnings?.is_super_over ? 2 : getMaxWickets(match);
+  const maxWickets = currentInnings?.is_super_over ? 2 : getMaxWickets(match, currentInnings?.batting_team_id);
 
   useEffect(() => {
     if (!currentInnings) return;
@@ -370,7 +370,7 @@ export default function LiveScoring() {
       over_number: currentInnings.current_over_number,
       ball_in_over: isLegal ? currentInnings.current_ball_in_over + 1 : currentInnings.current_ball_in_over,
       striker_id: currentInnings.current_striker_id,
-      non_striker_id: currentInnings.current_non_striker_id,
+      non_striker_id: currentInnings.current_non_striker_id || '',
       bowler_id: currentInnings.current_bowler_id,
       runs_bat: deliveryData.runs_bat || 0,
       runs_total: totalRuns,
@@ -491,7 +491,7 @@ export default function LiveScoring() {
         innings_id: currentInnings.id,
         wicket_number: (currentInnings.total_wickets || 0) + 1,
         batter1_id: currentInnings.current_striker_id,
-        batter2_id: currentInnings.current_non_striker_id,
+        batter2_id: currentInnings.current_non_striker_id || currentInnings.current_striker_id,
         is_active: !deliveryData.is_wicket,
         runs: totalRuns,
         balls: isLegal ? 1 : 0,
@@ -512,8 +512,11 @@ export default function LiveScoring() {
     let newStrikerId = currentInnings.current_striker_id;
     let newNonStrikerId = currentInnings.current_non_striker_id;
 
+    // A lone batter (last man standing) keeps the strike through odd runs and
+    // over changes — there is nobody to swap with.
+    const loneBatter = !currentInnings.current_non_striker_id;
     const runsForStrikeChange = runsScoredByBat + (deliveryData.bye_runs || 0) + (deliveryData.leg_bye_runs || 0);
-    if (runsForStrikeChange % 2 === 1) {
+    if (runsForStrikeChange % 2 === 1 && !loneBatter) {
       newStrikerId = currentInnings.current_non_striker_id;
       newNonStrikerId = currentInnings.current_striker_id;
     }
@@ -522,9 +525,11 @@ export default function LiveScoring() {
     if (newBallInOver >= 6) {
       newBallInOver = 0;
       newOverNumber += 1;
-      const temp = newStrikerId;
-      newStrikerId = newNonStrikerId;
-      newNonStrikerId = temp;
+      if (!loneBatter) {
+        const temp = newStrikerId;
+        newStrikerId = newNonStrikerId;
+        newNonStrikerId = temp;
+      }
       needNewBowler = true;
     }
 
@@ -560,6 +565,19 @@ export default function LiveScoring() {
     const newTotalRuns = (currentInnings.total_runs || 0) + totalRuns;
     const newTotalWickets = (currentInnings.total_wickets || 0) + (deliveryData.is_wicket ? 1 : 0);
     const newTotalBalls = (currentInnings.total_balls || 0) + (isLegal ? 1 : 0);
+
+    const localMaxWickets = currentInnings.is_super_over ? 2 : getMaxWickets(match, currentInnings.batting_team_id);
+
+    // Last man standing: with only one batter left, the survivor bats alone —
+    // no new batter is asked for. The innings ends when they are out or the
+    // overs run out.
+    if (needNewBatter && match?.last_man_standing && !currentInnings.is_super_over &&
+        newTotalWickets >= localMaxWickets - 1 && newTotalWickets < localMaxWickets) {
+      const survivor = newStrikerId || newNonStrikerId;
+      newStrikerId = survivor || null;
+      newNonStrikerId = null;
+      needNewBatter = false;
+    }
 
     const inningsUpdate = {
       total_runs: newTotalRuns,
@@ -597,7 +615,6 @@ export default function LiveScoring() {
     writeThunks.push(partnershipThunk);
     writeThunks.push(() => base44.entities.Innings.update(currentInnings.id, inningsUpdate));
 
-    const localMaxWickets = currentInnings.is_super_over ? 2 : getMaxWickets(match);
     const localMaxOvers = currentInnings.is_super_over ? 1 : (isTest ? Infinity : (match?.overs_per_innings || 20));
     const isAllOut = newTotalWickets >= localMaxWickets;
     const isOversComplete = !isTest && newOverNumber >= localMaxOvers && newBallInOver === 0;
@@ -1669,12 +1686,14 @@ export default function LiveScoring() {
               <span className="font-semibold">{playersMap[currentInnings?.current_striker_id]?.name || 'Striker'}</span>
               <span className="text-slate-400 text-sm">Striker</span>
             </button>
+            {currentInnings?.current_non_striker_id && (
             <button
               onClick={() => handleRetireConfirm(currentInnings?.current_non_striker_id)}
               className="w-full p-4 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-between">
               <span className="font-semibold">{playersMap[currentInnings?.current_non_striker_id]?.name || 'Non-striker'}</span>
               <span className="text-slate-400 text-sm">Non-striker</span>
             </button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

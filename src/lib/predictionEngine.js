@@ -146,7 +146,7 @@ export function predictLive({
   const battingIsTeam1 = innings.batting_team_id === match.team1_id;
   const prior = clamp(battingIsTeam1 ? (priorTeam1Pct ?? 50) : 100 - (priorTeam1Pct ?? 50), 5, 95);
   const test = isTestMatch(match);
-  const maxWickets = innings.is_super_over ? 2 : getMaxWickets(match);
+  const maxWickets = innings.is_super_over ? 2 : getMaxWickets(match, innings.batting_team_id);
   const wicketsLeft = Math.max(0, maxWickets - (innings.total_wickets || 0));
   const runs = innings.total_runs || 0;
   const ballsBowled = (innings.current_over_number || 0) * 6 + (innings.current_ball_in_over || 0);

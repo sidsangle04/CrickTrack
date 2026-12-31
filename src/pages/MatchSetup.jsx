@@ -53,6 +53,7 @@ export default function MatchSetup() {
     toss_decision: 'bat',
     allow_multiple_super_overs: true,
     unlimited_batters: false,
+    last_man_standing: false,
     tournament_match_id: '',
     format: 'limited',
     players_per_team: 11,
@@ -116,6 +117,7 @@ export default function MatchSetup() {
         toss_decision: m.toss_decision || 'bat',
         allow_multiple_super_overs: m.allow_multiple_super_overs !== false,
         unlimited_batters: m.unlimited_batters || false,
+        last_man_standing: m.last_man_standing || false,
         format: m.format || 'limited',
         players_per_team: m.players_per_team || 11,
         is_over_limited: m.is_over_limited || false,
@@ -630,6 +632,23 @@ export default function MatchSetup() {
             </label>
               </>
             )}
+
+            <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.last_man_standing}
+                  onChange={(e) => setFormData({ ...formData, last_man_standing: e.target.checked })}
+                  className="rounded mt-0.5" />
+                <span>
+                  <span className="block text-sm font-medium text-white">Last man standing</span>
+                  <span className="block text-xs text-slate-400 mt-0.5">
+                    When on, the last remaining batter bats alone and the innings ends only when they are out or the overs finish.
+                    When off, the innings is all out one wicket short of the batting side's players (7 wickets for 8 players, 10 for 11).
+                  </span>
+                </span>
+              </label>
+            </div>
           </div>
         }
 
